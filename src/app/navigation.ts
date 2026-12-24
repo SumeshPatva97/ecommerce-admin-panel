@@ -54,6 +54,23 @@ export const NAV: NavGroup[] = [
         alt: [{ to: '/inventory/low-stock', perm: 'inventory.view' }],
       },
       { label: 'Barcodes & labels', to: '/barcodes', perm: 'barcodes.view' },
+      { label: 'Reviews', to: '/reviews', perm: 'reviews.view' },
+    ],
+  },
+  {
+    label: 'Marketing',
+    items: [
+      { label: 'Coupons', to: '/coupons', perm: 'coupons.view' },
+      { label: 'Promotions', to: '/promotions', perm: 'promotions.view' },
+      {
+        label: 'Banners & CMS',
+        to: '/banners',
+        perm: 'banners.view',
+        alt: [
+          { to: '/cms/blocks', perm: 'cms.view' },
+          { to: '/cms/pages', perm: 'cms.view' },
+        ],
+      },
     ],
   },
   {
@@ -70,6 +87,7 @@ export const NAV: NavGroup[] = [
           { to: '/tax/settings', perm: 'tax.view' },
         ],
       },
+      { label: 'Reports', to: '/reports', perm: 'reports.view' },
     ],
   },
   {
@@ -82,7 +100,16 @@ export const NAV: NavGroup[] = [
         alt: [{ to: '/roles', perm: 'roles.view' }],
       },
       { label: 'Audit logs', to: '/audit-logs', perm: 'audit_logs.view' },
-      { label: 'Settings', to: '/settings', perm: 'settings.view' },
+      {
+        label: 'Settings',
+        to: '/settings',
+        perm: 'settings.view',
+        // Notification templates and the delivery log are tabs of Settings (ADMIN_SITEMAP).
+        alt: [
+          { to: '/notifications/templates', perm: 'notifications.view' },
+          { to: '/notifications/logs', perm: 'notifications.view' },
+        ],
+      },
     ],
   },
 ];

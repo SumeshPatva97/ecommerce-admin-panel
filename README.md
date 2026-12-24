@@ -6,8 +6,9 @@ Admin panel for the shop: React, TypeScript, Vite. In the project documentation 
 Phase 6 of the project. The work is split into milestones AD-1 to AD-8
 (`project-documentation/10-project-management/IMPLEMENTATION_ROADMAP.md`). This repository has
 milestone AD-1 (sign-in and shell, then staff, roles and audit logs), AD-2 (settings, GST and
-tax, catalog masters), AD-3 (products), AD-4 (inventory and barcodes) and AD-6 (orders,
-customers, shipments, refunds and payments). None of them has been accepted yet.
+tax, catalog masters), AD-3 (products), AD-4 (inventory and barcodes), AD-5 (coupons and
+promotions), AD-6 (orders, customers, shipments, refunds and payments), AD-7 (notifications,
+reviews, banners and CMS) and AD-8 (dashboard and reports): every milestone has screens. None of them has been accepted yet.
 
 ## What works now (AD-1, first slice)
 
@@ -215,6 +216,62 @@ whatever the server computes; approve and retry call the gateway after the chang
 so a gateway error can return 5xx after the state changed; reject has no idempotency key or
 re-authentication; "mark completed" trusts the typed UTR.
 
+## Marketing: coupons and promotions (AD-5), banners and CMS (AD-7)
+
+Menu group **Marketing**: **Coupons**, **Promotions**, **Banners & CMS** (tabs Banners, Homepage
+blocks, Pages).
+
+- **Coupons** (`/coupons`, `coupons.view`; `/coupons/new` with `coupons.create`): list with
+  filters; form with discount, minimum order, dates, applicability (products, categories, brands,
+  collections, include/exclude), per-customer limit and usage limit (when on: a whole number of at
+  least 1, never below the uses so far); usage tab (`?tab=usage`) with order and customer links.
+  The code is read-only once used; delete only without uses.
+- **Promotions** (`/promotions`, `/promotions/new`): schedule, targets; publish, move to draft,
+  pause, resume and delete only where the API allows; dates read-only once ended.
+- **Banners** (`/banners`, `banners.view`): placement, images (Cloudinary upload), link (http(s)
+  or a site path), category, schedule, order (Up/Down); a warning when more than three home hero
+  slides are live. **Homepage blocks** (`/cms/blocks`) and **pages** (`/cms/pages`, `cms.view`):
+  a block editor for rich text (paragraphs, headings, lists, quote, image) that writes only what
+  the API and the shop accept; HTML it cannot keep as blocks opens as plain HTML text. Previews are
+  rebuilt from allowed tags only; stored HTML is never put into the panel's page.
+
+Found in the API, not changed: no re-authentication on coupon, promotion, banner or page delete
+(the sitemap asks for it); no version check on CMS pages; block images may come from any https
+host; the shop does not yet show homepage blocks or banners other than the home hero; a coupon
+edit can set a past expiry.
+
+## Reviews and notifications (AD-7)
+
+- **Reviews** (Catalog menu, `/reviews`, `reviews.view`): moderation list with status, rating,
+  product and date filters; approve (`reviews.approve`), reject with a reason, delete
+  (`reviews.delete`). The API has no reply or hide action.
+- **Notification templates and delivery log** (tabs of **Settings**, `notifications.view`;
+  `/notifications/templates`, `/notifications/logs`): edit templates (`notifications.update`)
+  with a preview in a sandboxed frame without scripts; log with filters and details; resend with a
+  reason (at most 3 per day; never for one-time links and codes).
+
+Found in the API, not changed: template saves have no version check (the form re-reads before
+saving); staff can mark a WhatsApp template approved themselves; the log's recipient filter
+matches the full address; reviews return the customer's full email; a reject reason is never
+shown to the customer.
+
+## Dashboard and reports (AD-8)
+
+- **Dashboard** (`/`, `dashboard.view`): period presets and custom dates in the address;
+  sales with comparison, orders by status, average order value, orders awaiting action,
+  cancellation requests, payment success, low and out-of-stock counts, sales trend, top products,
+  failed notifications. Bars are plain CSS with the figures as text. Staff without
+  `dashboard.view` still go to their first page.
+- **Reports** (Finance menu, `/reports`, `reports.view` plus each report's own permission): the
+  API's 20 reports with their filters in the address, table, totals and chart; print (browser,
+  print layout); export CSV/Excel/PDF (`reports.export`, re-authentication when asked). Large
+  exports are queued; `/reports/exports/:exportId` shows their status.
+
+Found in the API, not changed: queued exports never finish (the export worker is not scheduled and
+there is no file storage), so only direct downloads work; the orders report's email search
+confirms an exact email even for staff who see masked emails; the dashboard shows two different
+order counts (placed vs confirmed); low stock includes inactive variants.
+
 ## Run it
 
 Needs Node 24 and the API running on `http://localhost:4000`.
@@ -240,12 +297,14 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-24, after AD-6): formatting clean, no type errors, no lint warnings, 263 tests
-in 30 files pass, build passes.
+Last run (2026-12-25, after AD-5, AD-7 and AD-8): formatting clean, no type errors, no lint
+warnings, 367 tests in 42 files pass, build passes. Run the tests with `--maxWorkers=4` on this
+machine.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
 shapes of the matching modules in `ecommerce-api` (auth, staff, audit, settings, tax, catalog,
-products, inventory, barcodes, orders, customers, shipping, payments, refunds).
+products, inventory, barcodes, orders, customers, shipping, payments, refunds, coupons,
+promotions, CMS, notifications, reviews, dashboard, reports).
 
 ## Live check against the real API (2026-12-24)
 
@@ -318,6 +377,15 @@ script outside this repository. The third could not be disabled too: the API ref
 the last active Superadmin, and `ecommerce_dev` has no other. It should be disabled from the
 staff page by the next test account. One Superadmin place is free again.
 
+### The owner's own Superadmin (2026-12-24)
+
+At the owner's request, the owner's own Superadmin account was created in `ecommerce_dev` with
+the API's `create-superadmin` script, run in a window on the owner's desktop that showed the
+invitation link only there and opened it in the browser. A first account made with a mistyped
+address was removed through the API's staff service. The owner accepted the invitation, set up
+two-step verification and signed in. With the third test account, both Superadmin places are
+taken; the test account can be disabled from its staff page.
+
 ## Not checked yet
 
 - Inviting staff, changing roles or overrides, and saving a role against the real API (the
@@ -329,6 +397,8 @@ staff page by the next test account. One Superadmin place is free again.
 - Inventory, barcodes, orders, customers, shipments, refunds and payments against the real API
   (mock API only). Online payments and refunds through a real gateway cannot be checked yet
   (gateway OQ-06 undecided; only the API's mock provider exists).
+- Coupons, promotions, banners, CMS, notifications, reviews, the dashboard and reports against
+  the real API (mock API only).
 - Re-authentication and revoking another device against the real API (only one device was
   signed in; no screen yet asks for re-authentication).
 - Staff with a role other than Superadmin.

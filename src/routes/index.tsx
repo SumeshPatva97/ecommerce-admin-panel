@@ -371,6 +371,174 @@ export const routes: RouteObject[] = [
                   }),
                 },
               ]),
+              // Reports (AD-8), under Finance. The export status page needs reports.export.
+              guarded('reports.view', [
+                {
+                  path: 'reports',
+                  lazy: async () => ({
+                    Component: (await import('./pages/reports/ReportsIndexPage')).ReportsIndexPage,
+                  }),
+                },
+                {
+                  path: 'reports/:reportKey',
+                  lazy: async () => ({
+                    Component: (await import('./pages/reports/ReportPage')).ReportPage,
+                  }),
+                },
+              ]),
+              guarded('reports.export', [
+                {
+                  path: 'reports/exports/:exportId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/reports/ReportExportPage')).ReportExportPage,
+                  }),
+                },
+              ]),
+              // Coupons and promotions (AD-5), under Marketing.
+              guarded('coupons.view', [
+                {
+                  path: 'coupons',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/CouponsPages')).CouponListPage,
+                  }),
+                },
+                {
+                  path: 'coupons/:couponId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/CouponsPages')).CouponEditPage,
+                  }),
+                },
+              ]),
+              guarded('coupons.create', [
+                {
+                  path: 'coupons/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/CouponsPages')).CouponEditPage,
+                  }),
+                },
+              ]),
+              guarded('promotions.view', [
+                {
+                  path: 'promotions',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/PromotionsPages'))
+                      .PromotionListPage,
+                  }),
+                },
+                {
+                  path: 'promotions/:promotionId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/PromotionsPages'))
+                      .PromotionEditPage,
+                  }),
+                },
+              ]),
+              guarded('promotions.create', [
+                {
+                  path: 'promotions/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/marketing/PromotionsPages'))
+                      .PromotionEditPage,
+                  }),
+                },
+              ]),
+              // Banners and CMS (AD-7), under Marketing. `…/new` in its own create group.
+              guarded('banners.view', [
+                {
+                  path: 'banners',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BannersPages')).BannersListPage,
+                  }),
+                },
+                {
+                  path: 'banners/:bannerId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BannersPages')).BannerEditPage,
+                  }),
+                },
+              ]),
+              guarded('banners.create', [
+                {
+                  path: 'banners/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BannersPages')).BannerEditPage,
+                  }),
+                },
+              ]),
+              guarded('cms.view', [
+                {
+                  path: 'cms/blocks',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BlocksPages')).BlocksListPage,
+                  }),
+                },
+                {
+                  path: 'cms/blocks/:blockId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BlocksPages')).BlockEditPage,
+                  }),
+                },
+                {
+                  path: 'cms/pages',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/CmsPagesPages')).CmsPagesListPage,
+                  }),
+                },
+                {
+                  path: 'cms/pages/:pageId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/CmsPagesPages')).CmsPageEditPage,
+                  }),
+                },
+              ]),
+              guarded('cms.create', [
+                {
+                  path: 'cms/blocks/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/BlocksPages')).BlockEditPage,
+                  }),
+                },
+                {
+                  path: 'cms/pages/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/cms/CmsPagesPages')).CmsPageEditPage,
+                  }),
+                },
+              ]),
+              // Notifications (AD-7): templates and delivery log, tabs of Settings.
+              guarded('notifications.view', [
+                {
+                  path: 'notifications/templates',
+                  lazy: async () => ({
+                    Component: (await import('./pages/notifications/NotificationTemplateListPage'))
+                      .NotificationTemplateListPage,
+                  }),
+                },
+                {
+                  path: 'notifications/templates/:templateId',
+                  lazy: async () => ({
+                    Component: (
+                      await import('./pages/notifications/NotificationTemplateDetailPage')
+                    ).NotificationTemplateDetailPage,
+                  }),
+                },
+                {
+                  path: 'notifications/logs',
+                  lazy: async () => ({
+                    Component: (await import('./pages/notifications/NotificationLogListPage'))
+                      .NotificationLogListPage,
+                  }),
+                },
+              ]),
+              // Reviews (AD-7): moderation.
+              guarded('reviews.view', [
+                {
+                  path: 'reviews',
+                  lazy: async () => ({
+                    Component: (await import('./pages/reviews/ReviewListPage')).ReviewListPage,
+                  }),
+                },
+              ]),
               guarded('settings.view', [
                 {
                   path: 'settings',

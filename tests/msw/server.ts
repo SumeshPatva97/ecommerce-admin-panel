@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { errorEnvelope } from './fixtures';
+import { envelope, errorEnvelope } from './fixtures';
 
 export const API = '*/api/v1';
 
@@ -51,6 +51,17 @@ export const handlers = [
     await record(request);
     return unauthenticated();
   }),
+  // The start page shows the dashboard (AD-8); an empty summary unless a test says otherwise.
+  http.get(`${API}/admin/dashboard/summary`, () =>
+    HttpResponse.json(
+      envelope({
+        range: { from: '2026-12-24', to: '2026-12-24', timezone: 'Asia/Kolkata' },
+        generatedAt: '2026-12-24T06:30:00.000Z',
+        cacheTtlSeconds: 60,
+        widgets: [],
+      }),
+    ),
+  ),
 ];
 
 export const server = setupServer(...handlers);
