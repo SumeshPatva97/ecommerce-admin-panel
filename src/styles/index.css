@@ -1,0 +1,56 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-ivory-50 font-body text-base leading-relaxed text-ink-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold leading-tight text-ink-900;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+  }
+
+  h2 {
+    font-size: clamp(1.625rem, 3vw, 2.5rem);
+  }
+
+  h3 {
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+  }
+
+  /* Two-colour focus ring (wine on gold): visible on ivory, white and blush surfaces alike. */
+  :focus-visible {
+    outline: none;
+    border-radius: 2px;
+    box-shadow:
+      0 0 0 2px rgb(var(--color-wine-700)),
+      0 0 0 4px rgb(var(--color-gold-500));
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

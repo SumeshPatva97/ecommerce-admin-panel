@@ -1,0 +1,34 @@
+/*
+ * Design tokens — PROJECT_CONTEXT §10, base palette "Royal Wine" (D-06), as RGB triples so that
+ * Tailwind can apply opacity (`bg-wine-700/50`). tailwind.config.ts maps every colour to one of
+ * these; components never use a raw hex value.
+ */
+:root {
+  --color-white: 255 255 255;
+  --color-wine-50: 247 235 238; /* #F7EBEE */
+  --color-wine-100: 234 223 226; /* #EADFE2 footer text */
+  --color-wine-200: 205 187 192; /* #CDBBC0 footer muted */
+  --color-wine-700: 107 30 52; /* #6B1E34 PRIMARY */
+  --color-wine-800: 86 24 41; /* #561829 */
+  --color-wine-900: 61 15 28; /* #3D0F1C */
+  --color-blush-100: 250 234 236; /* #FAEAEC */
+  --color-blush-200: 244 214 218; /* #F4D6DA SECONDARY */
+  --color-blush-300: 235 185 192; /* #EBB9C0 */
+  --color-gold-100: 243 233 214; /* #F3E9D6 */
+  --color-gold-500: 201 169 110; /* #C9A96E ACCENT, decorative only */
+  --color-gold-700: 138 106 50; /* #8A6A32 gold that is safe for text */
+  --color-ivory-50: 251 248 242; /* #FBF8F2 BACKGROUND */
+  --color-ink-900: 43 26 31; /* #2B1A1F */
+  --color-ink-600: 110 93 98; /* #6E5D62 */
+  --color-line-200: 232 222 214; /* #E8DED6 */
+  --color-line-400: 156 138 130; /* #9C8A82 */
+  --color-stone-100: 237 231 228; /* #EDE7E4 */
+  --color-success-50: 231 243 236; /* #E7F3EC */
+  --color-success-600: 46 125 79; /* #2E7D4F */
+  --color-success-800: 31 91 57; /* #1F5B39 */
+  --color-warning-50: 255 244 229; /* #FFF4E5 */
+  --color-warning-600: 183 121 31; /* #B7791F */
+  --color-warning-700: 143 90 18; /* #8F5A12 */
+  --color-danger-50: 251 234 232; /* #FBEAE8 */
+  --color-danger-600: 180 35 24; /* #B42318 */
+}
