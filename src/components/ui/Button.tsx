@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, Ref } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -14,6 +14,7 @@ export const buttonClasses = cva(
         blush: 'bg-blush-200 text-wine-900 hover:bg-blush-300',
         ghost: 'bg-transparent text-ink-900 hover:bg-wine-50',
         light: 'bg-white text-wine-700 hover:bg-wine-50',
+        danger: 'bg-danger-600 text-white hover:opacity-90',
       },
       size: {
         sm: 'min-h-9 px-4 text-xs',
@@ -26,7 +27,8 @@ export const buttonClasses = cva(
   },
 );
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonClasses>;
+type Props = ButtonHTMLAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonClasses> & { ref?: Ref<HTMLButtonElement> };
 
 export function Button({ className, variant, size, block, type = 'button', ...rest }: Props) {
   return (

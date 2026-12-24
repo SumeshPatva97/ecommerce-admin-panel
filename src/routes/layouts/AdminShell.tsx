@@ -1,8 +1,8 @@
 import { LogOut, Menu, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 
-import { NAV } from '@/app/navigation';
+import { itemTarget, NAV } from '@/app/navigation';
 import { signOut } from '@/features/auth';
 import { cn } from '@/lib/cn';
 import { can } from '@/lib/permissions';
@@ -18,9 +18,20 @@ export function AdminShell() {
   const user = useSessionStore((state) => state.user);
   const permissions = useSessionStore((state) => state.permissions);
   const isSuperadmin = user?.isSuperadmin === true;
+  const { pathname } = useLocation();
+  const check = (perm: string) => can(permissions, isSuperadmin, perm);
   const groups = NAV.map((group) => ({
     ...group,
-    items: group.items.filter((item) => can(permissions, isSuperadmin, item.perm)),
+    items: group.items.flatMap((item) => {
+      const target = itemTarget(item, check);
+      if (target === null) return [];
+      // An item stays marked on every page behind it (its tabs and their detail pages).
+      const pages = [item.to, ...(item.alt ?? []).map((page) => page.to)];
+      const active = pages.some((page) =>
+        page === '/' ? pathname === '/' : pathname === page || pathname.startsWith(`${page}/`),
+      );
+      return [{ label: item.label, target, active }];
+    }),
   })).filter((group) => group.items.length > 0);
 
   const sidebar = (
@@ -32,22 +43,20 @@ export function AdminShell() {
           </p>
           <ul className="space-y-0.5">
             {group.items.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === '/'}
+              <li key={item.label}>
+                <Link
+                  to={item.target}
+                  aria-current={item.active ? 'page' : undefined}
                   onClick={() => setOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'block rounded-sm px-3 py-2 text-sm no-underline',
-                      isActive
-                        ? 'bg-wine-50 font-semibold text-wine-800'
-                        : 'text-ink-900 hover:bg-wine-50',
-                    )
-                  }
+                  className={cn(
+                    'block rounded-sm px-3 py-2 text-sm no-underline',
+                    item.active
+                      ? 'bg-wine-50 font-semibold text-wine-800'
+                      : 'text-ink-900 hover:bg-wine-50',
+                  )}
                 >
                   {item.label}
-                </NavLink>
+                </Link>
               </li>
             ))}
           </ul>

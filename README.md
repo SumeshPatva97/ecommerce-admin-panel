@@ -5,7 +5,7 @@ Admin panel for the shop: React, TypeScript, Vite. In the project documentation 
 
 Phase 6 of the project. The work is split into milestones AD-1 to AD-8
 (`project-documentation/10-project-management/IMPLEMENTATION_ROADMAP.md`). This repository has
-the first slice of AD-1 so far.
+milestone AD-1 so far (sign-in and shell, then staff, roles and audit logs).
 
 ## What works now (AD-1, first slice)
 
@@ -30,8 +30,30 @@ the first slice of AD-1 so far.
 - **Dashboard** (`/`): a welcome page for now. Figures and reports come with AD-8.
 - Search engines are told not to index the panel (`robots.txt` and a `noindex` meta tag).
 
-Not built yet: staff users, roles, audit log, settings and every shop module (AD-1 rest to
-AD-8).
+## Staff, roles and audit logs (AD-1, second slice)
+
+Menu group **Administration**. Each page needs its permission; every change asks for the
+password again when the API says so (`REAUTH_REQUIRED`) and is kept in the audit log by the API.
+
+- **Staff** (`/admin-users`, `admin_users.view`): list with search, status and role filters (kept
+  in the address), pages of 25.
+- **Invite staff** (`/admin-users/new`, `admin_users.create`): email, name, mobile, roles (with
+  `roles.view`); a Superadmin may also invite a Superadmin. The API emails the invitation.
+- **Staff member** (`/admin-users/:userId`): edit name and mobile; change roles; block single
+  permissions for this person (DENY only, with a reason); suspend, disable or reactivate (reason
+  required); sign out everywhere; delete. The screen says when the API signed the person out.
+  Nobody is offered changes to their own access.
+- **Roles** (`/roles`, `roles.view`) and **role** (`/roles/new`, `/roles/:roleId`): details and
+  the module × action permission matrix; critical permissions are marked. System roles are
+  read-only except for a Superadmin; nobody may change a role they hold; permissions one does
+  not hold cannot be ticked. A note for the audit log goes with a permission change.
+- **Audit logs** (`/audit-logs`, `audit_logs.view`): read-only list with filters (dates, staff
+  email, action, module, record type and id, outcome) kept in the address; an entry opens in
+  place with before/after values, reason, IP address, device and request id. The API has no
+  endpoint for a single entry, so there is no `/audit-logs/:id` page. **Export CSV**
+  (`audit_logs.export`) downloads the filtered entries.
+
+Not built yet: settings and every shop module (AD-2 to AD-8).
 
 ## Run it
 
@@ -58,7 +80,7 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-24): formatting clean, no type errors, no lint warnings, 55 tests in 8 files
+Last run (2026-12-24): formatting clean, no type errors, no lint warnings, 71 tests in 9 files
 pass, build passes.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
@@ -86,6 +108,8 @@ The password and the two-step secret stayed inside the check script. The test ac
 once the staff users screen exists.
 
 ## Not checked yet
+
+- Staff, roles and audit logs against the real API (mock API only so far).
 
 - Re-authentication and revoking another device against the real API (only one device was
   signed in; no screen yet asks for re-authentication).

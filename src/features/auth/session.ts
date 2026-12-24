@@ -36,6 +36,7 @@ function summary(user: SessionUser) {
     lastName: user.lastName,
     email: user.email,
     isSuperadmin: user.isSuperadmin,
+    roleCodes: user.roles.map((role) => role.code),
   };
 }
 

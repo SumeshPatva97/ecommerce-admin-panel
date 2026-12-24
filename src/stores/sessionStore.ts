@@ -11,6 +11,8 @@ export type StaffSummary = {
   lastName: string | null;
   email: string;
   isSuperadmin: boolean;
+  /** Codes of the roles held (the API refuses changes to a role one holds oneself). */
+  roleCodes: readonly string[];
 };
 
 type SessionState = {

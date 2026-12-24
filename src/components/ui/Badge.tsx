@@ -8,7 +8,15 @@ const TONES = {
   off: 'bg-blush-200 text-wine-900',
   low: 'bg-warning-50 text-warning-700',
   soldOut: 'bg-stone-100 text-ink-600',
+  // Admin statuses
+  ok: 'bg-success-50 text-success-800',
+  warn: 'bg-warning-50 text-warning-700',
+  danger: 'bg-danger-50 text-danger-600',
+  muted: 'bg-stone-100 text-ink-600',
+  info: 'bg-wine-50 text-wine-800',
 } as const;
+
+export type BadgeTone = keyof typeof TONES;
 
 type Props = { tone: keyof typeof TONES; children: ReactNode; className?: string };
 

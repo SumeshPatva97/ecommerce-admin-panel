@@ -62,25 +62,38 @@ export const api = {
     apiRequest<T, M>('GET', path, options),
   post: <T, M = unknown>(path: string, body?: unknown, options?: BodyOptions) =>
     apiRequest<T, M>('POST', path, { ...options, body }),
+  put: <T, M = unknown>(path: string, body?: unknown, options?: BodyOptions) =>
+    apiRequest<T, M>('PUT', path, { ...options, body }),
   patch: <T, M = unknown>(path: string, body?: unknown, options?: BodyOptions) =>
     apiRequest<T, M>('PATCH', path, { ...options, body }),
   delete: <T, M = unknown>(path: string, options?: BodyOptions) =>
     apiRequest<T, M>('DELETE', path, options),
 };
 
+type DownloadOptions = {
+  /** `POST` with a JSON body for exports that take filters (the audit-log CSV). */
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  timeoutMs?: number;
+};
+
 /**
- * A file from the API (an invoice PDF): same headers and the same one-time refresh, but the
+ * A file from the API (a PDF, a CSV export): same headers and the same one-time refresh, but the
  * answer is binary. An error answer is still the JSON envelope.
  */
-export async function apiDownload(path: string, timeoutMs = 60_000): Promise<Blob> {
+export async function apiDownload(path: string, options: DownloadOptions = {}): Promise<Blob> {
+  const { method = 'GET', body, timeoutMs = 60_000 } = options;
   const attempt = async (): Promise<Response> => {
     const requestId = crypto.randomUUID();
     const headers: Record<string, string> = { 'X-Client': 'admin', 'X-Request-Id': requestId };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     const token = tokenStore.get();
     if (token !== null) headers.Authorization = `Bearer ${token}`;
     try {
       return await fetch(buildUrl(path), {
+        method,
         headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         credentials: 'omit',
         signal: AbortSignal.timeout(timeoutMs),
       });
