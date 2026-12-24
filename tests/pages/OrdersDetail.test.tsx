@@ -108,6 +108,30 @@ describe('order detail', () => {
     expect(button).toHaveAccessibleDescription(
       'To mark it shipped, the order first needs a shipment with an AWB number.',
     );
+    // The way out: create a shipment, and open the existing ones.
+    expect(await screen.findByRole('link', { name: 'Create shipment' })).toHaveAttribute(
+      'href',
+      `/shipments/new?orderId=${ORDER_IDS.packedNoAwb}`,
+    );
+    expect(screen.getByRole('link', { name: /^SHP-/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/shipments\/[0-9a-f-]{36}$/),
+    );
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.some((h) => /^\/customers\/[0-9a-f-]{36}$/.test(h))).toBe(true);
+    expect(hrefs.some((h) => /^\/payments\/[0-9a-f-]{36}$/.test(h))).toBe(true);
+  });
+
+  it('links shipments and the customer only with their permissions', async () => {
+    signedIn(catalogManager, ['orders.view']);
+    ordersApi();
+    renderOrderPages(`/orders/${ORDER_IDS.packedNoAwb}`);
+    await screen.findByRole('heading', { name: 'Shipments' });
+    expect(screen.queryByRole('link', { name: 'Create shipment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^SHP-/ })).not.toBeInTheDocument();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.some((h) => h.startsWith('/customers/'))).toBe(false);
+    expect(hrefs.some((h) => h.startsWith('/payments/') || h.startsWith('/refunds'))).toBe(false);
   });
 
   it('cancels with a reason and a comment, and reports the refund', async () => {

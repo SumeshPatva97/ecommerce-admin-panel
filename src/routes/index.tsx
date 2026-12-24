@@ -82,6 +82,85 @@ export const routes: RouteObject[] = [
                   }),
                 },
               ]),
+              guarded('shipping.view', [
+                {
+                  path: 'shipments',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShipmentListPage'))
+                      .ShipmentListPage,
+                  }),
+                },
+                {
+                  path: 'shipments/:shipmentId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShipmentDetailPage'))
+                      .ShipmentDetailPage,
+                  }),
+                },
+              ]),
+              guarded('shipping.create', [
+                {
+                  path: 'shipments/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShipmentCreatePage'))
+                      .ShipmentCreatePage,
+                  }),
+                },
+              ]),
+              // Refunds and payments (AD-6). Money actions check their own permissions.
+              guarded('refunds.view', [
+                {
+                  path: 'refunds',
+                  lazy: async () => ({
+                    Component: (await import('./pages/payments/RefundListPage')).RefundListPage,
+                  }),
+                },
+                {
+                  path: 'refunds/:refundId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/payments/RefundDetailPage')).RefundDetailPage,
+                  }),
+                },
+              ]),
+              guarded('refunds.create', [
+                {
+                  path: 'refunds/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/payments/CreateRefundPage')).CreateRefundPage,
+                  }),
+                },
+              ]),
+              guarded('payments.view', [
+                {
+                  path: 'payments',
+                  lazy: async () => ({
+                    Component: (await import('./pages/payments/PaymentListPage')).PaymentListPage,
+                  }),
+                },
+                {
+                  path: 'payments/:paymentId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/payments/PaymentDetailPage'))
+                      .PaymentDetailPage,
+                  }),
+                },
+              ]),
+              guarded('customers.view', [
+                {
+                  path: 'customers',
+                  lazy: async () => ({
+                    Component: (await import('./pages/customers/CustomerListPage'))
+                      .CustomerListPage,
+                  }),
+                },
+                {
+                  path: 'customers/:customerId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/customers/CustomerDetailPage'))
+                      .CustomerDetailPage,
+                  }),
+                },
+              ]),
               // Products (AD-3). Controls inside check products.update / .delete themselves.
               guarded('products.view', [
                 {

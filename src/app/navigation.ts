@@ -20,7 +20,17 @@ export const NAV: NavGroup[] = [
   },
   {
     label: 'Sales',
-    items: [{ label: 'Orders', to: '/orders', perm: 'orders.view' }],
+    items: [
+      { label: 'Orders', to: '/orders', perm: 'orders.view' },
+      { label: 'Shipments', to: '/shipments', perm: 'shipping.view' },
+      {
+        label: 'Refunds & payments',
+        to: '/refunds',
+        perm: 'refunds.view',
+        alt: [{ to: '/payments', perm: 'payments.view' }],
+      },
+      { label: 'Customers', to: '/customers', perm: 'customers.view' },
+    ],
   },
   {
     label: 'Catalog',

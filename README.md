@@ -6,8 +6,8 @@ Admin panel for the shop: React, TypeScript, Vite. In the project documentation 
 Phase 6 of the project. The work is split into milestones AD-1 to AD-8
 (`project-documentation/10-project-management/IMPLEMENTATION_ROADMAP.md`). This repository has
 milestone AD-1 (sign-in and shell, then staff, roles and audit logs), AD-2 (settings, GST and
-tax, catalog masters), AD-3 (products), AD-4 (inventory and barcodes) and the orders part of
-AD-6. None of them has been accepted yet.
+tax, catalog masters), AD-3 (products), AD-4 (inventory and barcodes) and AD-6 (orders,
+customers, shipments, refunds and payments). None of them has been accepted yet.
 
 ## What works now (AD-1, first slice)
 
@@ -131,14 +131,16 @@ Menu group **Catalog** › **Inventory** and **Barcodes & labels** (ADMIN_SITEMA
 Not built (API has no endpoint): CSV upload, label templates. The movement and history screens
 are pages, not drawers.
 
-## Orders (AD-6, first part)
+## Orders (AD-6)
 
 Menu group **Sales** › **Orders** (`/orders`, `orders.view`).
 
 - **List**: search (order number, email, phone, AWB, SKU), status, payment, date and total filters
   and sort, kept in the address; quick views "To process" and "Payment issues"; cards on phones.
-- **Order** (`/orders/:orderId`): items, totals, customer, addresses, dates, read-only payments,
-  shipments and refunds, invoices (PDF download) and the timeline; internal notes.
+- **Order** (`/orders/:orderId`): items, totals, customer (linked to the customer with
+  `customers.view`), addresses, dates, read-only payments, shipments (linked with
+  `shipping.view`; "Create shipment" with `shipping.create` for a PROCESSING or PACKED order) and
+  refunds, invoices (PDF download) and the timeline; internal notes.
 - **Actions**: only the status changes the API allows from the current status (`orders.update`);
   "Mark shipped" waits for a shipment with an AWB; cancel with reason (CONFIRMED, PROCESSING or
   PACKED; `orders.update` and `orders.approve`); approve or reject a cancellation request
@@ -149,8 +151,69 @@ Found in the API, not changed here: `POST /admin/orders/:id/status` moves a canc
 to PROCESSING with only `orders.update`, skipping the reject flow (no `orders.approve` check, no
 message to the customer). The panel never offers it.
 
-Not built: bulk status, export, packing slips, "notifications sent" (no API endpoints);
-customers, payments, shipments and refunds screens (rest of AD-6).
+Not built: bulk status, export, packing slips, "notifications sent" (no API endpoints).
+
+## Customers (AD-6)
+
+Menu group **Sales** › **Customers** (`/customers`, `customers.view`).
+
+- **List**: search, status, joined-between and minimum-orders filters and sort, kept in the
+  address.
+- **Customer** (`/customers/:customerId`): profile, latest 10 orders (with `orders.view`; "all
+  orders" searches orders by the email), addresses, preferences, review count; link to the audit
+  log. **Status** (`customers.update`): suspend, disable or reactivate with a reason; the API ends
+  the customer's sessions on any status change and does not notify the customer.
+
+Not built (no API endpoints): export, "reveal contact", send reset link, notes, reviews and
+activity tabs, editing profile or addresses. Found in the API, not changed: a full-name search
+finds nothing (first or last name only); an unverified account can be suspended and then
+reactivated, skipping email verification; anonymised accounts accept status changes;
+`totalSpent` ignores partial refunds; the API masks no contact details.
+
+## Shipments (AD-6)
+
+Menu group **Sales** › **Shipments** (`/shipments`, `shipping.view`).
+
+- **List**: search, status, courier, order and date filters, kept in the address.
+- **Create** (`/shipments/new?orderId=`, `shipping.create`, needs `orders.view`): all items or a
+  split shipment; courier and AWB, or booking with the shipping partner (only the API's mock
+  partner exists, OQ-07).
+- **Shipment** (`/shipments/:shipmentId`, changes need `shipping.update`): tracking timeline,
+  status changes, courier/AWB edit while pending, manual tracking events, cancel.
+
+Not built: shipping methods (`/admin/shipping/methods` exists in the API), export (no endpoint).
+Found in the API, not changed: a tracking event can cancel a shipment without cancelling the
+partner booking; `POST /admin/shipments` has no idempotency key, so a repeated split shipment
+can be created twice; editing the courier of a partner-booked shipment loses the booking link;
+the same AWB can exist once manual and once partner-booked; the first shipment SHIPPED moves the
+whole order to SHIPPED.
+
+## Refunds and payments (AD-6)
+
+Menu group **Sales** › **Refunds & payments** (tabs Refunds and Payments, ADMIN_SITEMAP A-07/A-08).
+
+- **Refunds** (`/refunds`, `refunds.view`): list with search, status, method, order and date
+  filters. **Refund** (`/refunds/:refundId`): amounts, tax split, status history; approve, retry
+  and "mark completed" (bank transfer UTR) ask for the password again; reject needs a reason.
+  Someone who requested a refund cannot approve it unless they are a Superadmin, who must give a
+  justification. Credit-note PDF from the refund.
+- **Create refund** (`/refunds/new?orderId=`, `refunds.create`, needs `orders.view`; "Create
+  refund" on a paid order with something left to refund): full or by items; the confirm dialog
+  shows the amount, and the amount is sent with the request. If the API computes a different
+  amount, the dialog shows it and asks again.
+- **Payments** (`/payments`, `payments.view`) and **payment** (`/payments/:paymentId`): read-only
+  list and detail with transactions and a paid-vs-order-total check.
+
+Every money action sends a new idempotency key per attempt (the same key only for the
+re-authentication repeat) and cannot be sent twice while it runs. On the order page, refund
+numbers and payment attempts link to these pages with the matching permission.
+
+Not built: invoices/credit-notes list and payment re-sync (no API endpoints), export, bank
+details (OQ-63). Found in the API, not changed: gateway payment and order ids are returned
+unmasked to anyone with `payments.view`; `POST /admin/refunds` without `amount` refunds
+whatever the server computes; approve and retry call the gateway after the change is committed,
+so a gateway error can return 5xx after the state changed; reject has no idempotency key or
+re-authentication; "mark completed" trusts the typed UTR.
 
 ## Run it
 
@@ -177,12 +240,12 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-24, after AD-4 and the orders part of AD-6): formatting clean, no type
-errors, no lint warnings, 193 tests in 21 files pass, build passes.
+Last run (2026-12-24, after AD-6): formatting clean, no type errors, no lint warnings, 263 tests
+in 30 files pass, build passes.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
 shapes of the matching modules in `ecommerce-api` (auth, staff, audit, settings, tax, catalog,
-products, inventory, barcodes, orders).
+products, inventory, barcodes, orders, customers, shipping, payments, refunds).
 
 ## Live check against the real API (2026-12-24)
 
@@ -263,7 +326,9 @@ staff page by the next test account. One Superadmin place is free again.
   and publishing a product against the real API (the third run only viewed these screens and
   created and deleted one test category, brand and draft product).
 - A real image upload.
-- Inventory, barcodes and orders against the real API (mock API only).
+- Inventory, barcodes, orders, customers, shipments, refunds and payments against the real API
+  (mock API only). Online payments and refunds through a real gateway cannot be checked yet
+  (gateway OQ-06 undecided; only the API's mock provider exists).
 - Re-authentication and revoking another device against the real API (only one device was
   signed in; no screen yet asks for re-authentication).
 - Staff with a role other than Superadmin.

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { Card, TableWrap, td, th } from '@/components/admin/Layout';
 import { FormAlert } from '@/components/feedback/FormAlert';
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { formatDateTime } from '@/lib/dates';
 import type { FormProblem } from '@/lib/forms';
 import { formatINR, isDiscounted } from '@/lib/money';
+import { usePermission } from '@/lib/permissions';
 import type { Money } from '@/types/api';
 
 import { addressLines, nonZero, signedMoney } from '../format';
@@ -172,11 +174,21 @@ export function TotalsCard({ order }: { order: AdminOrder }) {
 
 export function CustomerCard({ order }: { order: AdminOrder }) {
   const c = order.customer;
+  const canSeeCustomers = usePermission('customers.view');
   return (
     <Card title="Customer">
       <Facts
         rows={[
-          ['Name', c.name],
+          [
+            'Name',
+            canSeeCustomers ? (
+              <Link to={`/customers/${c.id}`} className="underline underline-offset-2">
+                {c.name}
+              </Link>
+            ) : (
+              c.name
+            ),
+          ],
           ['Email', c.email],
           ['Phone', c.phone ?? '—'],
           ...(order.buyerGstin !== null
@@ -240,6 +252,7 @@ export function AddressesCard({ order }: { order: AdminOrder }) {
 }
 
 export function PaymentsCard({ order }: { order: AdminOrder }) {
+  const canSeePayments = usePermission('payments.view');
   return (
     <Card title="Payments">
       <p className="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -253,7 +266,16 @@ export function PaymentsCard({ order }: { order: AdminOrder }) {
           {order.payments.map((p) => (
             <li key={p.id} className="border-t border-line-200 pt-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">Attempt {p.attemptNo}</span>
+                {canSeePayments ? (
+                  <Link
+                    to={`/payments/${p.id}`}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Attempt {p.attemptNo}
+                  </Link>
+                ) : (
+                  <span className="font-semibold">Attempt {p.attemptNo}</span>
+                )}
                 <PaymentStatusBadge status={p.status} />
               </div>
               <div className="text-ink-600">
@@ -281,9 +303,11 @@ export function PaymentsCard({ order }: { order: AdminOrder }) {
   );
 }
 
-export function ShipmentsCard({ order }: { order: AdminOrder }) {
+/** `action`: e.g. a "Create shipment" link, given by the page (it knows the shipments feature). */
+export function ShipmentsCard({ order, action }: { order: AdminOrder; action?: ReactNode }) {
+  const canSeeShipments = usePermission('shipping.view');
   return (
-    <Card title="Shipments">
+    <Card title="Shipments" actions={action}>
       {order.shipments.length === 0 ? (
         <Empty>No shipment yet.</Empty>
       ) : (
@@ -291,7 +315,14 @@ export function ShipmentsCard({ order }: { order: AdminOrder }) {
           {order.shipments.map((s) => (
             <li key={s.id} className="border-t border-line-200 pt-3 first:border-t-0 first:pt-0">
               <div className="font-semibold">
-                {s.shipmentNumber} · {words(s.status)}
+                {canSeeShipments ? (
+                  <Link to={`/shipments/${s.id}`} className="underline underline-offset-2">
+                    {s.shipmentNumber}
+                  </Link>
+                ) : (
+                  s.shipmentNumber
+                )}{' '}
+                · {words(s.status)}
               </div>
               <div className="text-ink-600">
                 {s.courier ?? 'Courier not set'}
@@ -317,17 +348,28 @@ export function ShipmentsCard({ order }: { order: AdminOrder }) {
   );
 }
 
-export function RefundsCard({ order }: { order: AdminOrder }) {
+/** `action`: e.g. a "Create refund" link, given by the page (it knows the payments feature). */
+export function RefundsCard({ order, action }: { order: AdminOrder; action?: ReactNode }) {
+  const canSeeRefunds = usePermission('refunds.view');
   return (
-    <Card title="Refunds">
+    <Card title="Refunds" actions={action}>
       {order.refunds.length === 0 ? (
         <Empty>No refunds.</Empty>
       ) : (
         <ul className="space-y-2 text-sm">
           {order.refunds.map((r) => (
             <li key={r.id}>
-              <span className="font-semibold">{r.refundNumber}</span> · {formatINR(r.amount)} ·{' '}
-              {words(r.status)}
+              {canSeeRefunds ? (
+                <Link
+                  to={`/refunds/${r.id}`}
+                  className="font-semibold underline underline-offset-2"
+                >
+                  {r.refundNumber}
+                </Link>
+              ) : (
+                <span className="font-semibold">{r.refundNumber}</span>
+              )}{' '}
+              · {formatINR(r.amount)} · {words(r.status)}
               <div className="text-ink-600">
                 {words(r.method)} · {formatDateTime(r.createdAt)}
               </div>

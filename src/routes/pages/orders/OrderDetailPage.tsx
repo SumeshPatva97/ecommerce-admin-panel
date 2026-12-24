@@ -25,6 +25,8 @@ import {
   useOrder,
   type OrderNotice,
 } from '@/features/orders';
+import { refundableLeft } from '@/features/payments';
+import { canShipOrder } from '@/features/shipments';
 import { isNotFound } from '@/lib/apiClient';
 import { usePermission } from '@/lib/permissions';
 
@@ -43,6 +45,8 @@ function OrderDetail({ orderId }: { orderId: string }) {
   const location = useLocation();
   const listSearch = (location.state as { listSearch?: string } | null)?.listSearch ?? '';
   const canSeeAudit = usePermission('audit_logs.view');
+  const canCreateShipment = usePermission('shipping.create');
+  const canCreateRefund = usePermission('refunds.create');
   const order = useOrder(orderId);
   const documents = useDocumentDownload(orderId);
   const [notice, setNotice] = useState<OrderNotice>(null);
@@ -116,8 +120,26 @@ function OrderDetail({ orderId }: { orderId: string }) {
           <AddressesCard order={o} />
           <DatesCard order={o} />
           <PaymentsCard order={o} />
-          <ShipmentsCard order={o} />
-          <RefundsCard order={o} />
+          <ShipmentsCard
+            order={o}
+            action={
+              canCreateShipment && canShipOrder(o) ? (
+                <Link to={`/shipments/new?orderId=${o.id}`} className="text-sm font-medium">
+                  Create shipment
+                </Link>
+              ) : undefined
+            }
+          />
+          <RefundsCard
+            order={o}
+            action={
+              canCreateRefund && (refundableLeft(o) ?? 0) > 0 ? (
+                <Link to={`/refunds/new?orderId=${o.id}`} className="text-sm font-medium">
+                  Create refund
+                </Link>
+              ) : undefined
+            }
+          />
           <InvoicesCard
             order={o}
             busy={documents.busy}
