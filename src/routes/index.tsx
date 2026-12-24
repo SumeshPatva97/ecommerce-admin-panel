@@ -67,6 +67,122 @@ export const routes: RouteObject[] = [
                   Component: (await import('./pages/ProfilePage')).ProfilePage,
                 }),
               },
+              // Products (AD-3). Controls inside check products.update / .delete themselves.
+              guarded('products.view', [
+                {
+                  path: 'products',
+                  lazy: async () => ({
+                    Component: (await import('./pages/products/ProductListPage')).ProductListPage,
+                  }),
+                },
+                {
+                  path: 'products/:productId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/products/ProductEditPage')).ProductEditPage,
+                  }),
+                },
+              ]),
+              guarded('products.create', [
+                {
+                  path: 'products/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/products/ProductCreatePage'))
+                      .ProductCreatePage,
+                  }),
+                },
+              ]),
+              // Catalog masters (AD-2). `…/new` sits in its own `*.create` group, as with roles.
+              guarded('categories.view', [
+                {
+                  path: 'categories',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CategoriesPages')).CategoriesPage,
+                  }),
+                },
+                {
+                  path: 'categories/:categoryId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CategoriesPages')).CategoryEditPage,
+                  }),
+                },
+              ]),
+              guarded('categories.create', [
+                {
+                  path: 'categories/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CategoriesPages')).CategoryEditPage,
+                  }),
+                },
+              ]),
+              guarded('brands.view', [
+                {
+                  path: 'brands',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/BrandsPages')).BrandsListPage,
+                  }),
+                },
+                {
+                  path: 'brands/:brandId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/BrandsPages')).BrandEditPage,
+                  }),
+                },
+              ]),
+              guarded('brands.create', [
+                {
+                  path: 'brands/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/BrandsPages')).BrandEditPage,
+                  }),
+                },
+              ]),
+              guarded('collections.view', [
+                {
+                  path: 'collections',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CollectionsPages'))
+                      .CollectionsListPage,
+                  }),
+                },
+                {
+                  path: 'collections/:collectionId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CollectionsPages'))
+                      .CollectionEditPage,
+                  }),
+                },
+              ]),
+              guarded('collections.create', [
+                {
+                  path: 'collections/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/CollectionsPages'))
+                      .CollectionEditPage,
+                  }),
+                },
+              ]),
+              guarded('attributes.view', [
+                {
+                  path: 'attributes',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/AttributesPages')).AttributesListPage,
+                  }),
+                },
+                {
+                  path: 'attributes/:attributeId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/AttributesPages')).AttributeEditPage,
+                  }),
+                },
+              ]),
+              guarded('attributes.create', [
+                {
+                  path: 'attributes/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/catalog/AttributesPages')).AttributeEditPage,
+                  }),
+                },
+              ]),
               // Administration (AD-1). Each page sits behind the key of its menu item.
               guarded('admin_users.view', [
                 {
@@ -118,6 +234,42 @@ export const routes: RouteObject[] = [
                   path: 'audit-logs',
                   lazy: async () => ({
                     Component: (await import('./pages/AuditLogsPage')).AuditLogsPage,
+                  }),
+                },
+              ]),
+              guarded('settings.view', [
+                {
+                  path: 'settings',
+                  lazy: async () => ({
+                    Component: (await import('./pages/settings/SettingsPage')).SettingsPage,
+                  }),
+                },
+              ]),
+              // Finance › GST & tax (AD-2): four tabs, all behind tax.view.
+              guarded('tax.view', [
+                {
+                  path: 'tax/rates',
+                  lazy: async () => ({
+                    Component: (await import('./pages/settings/TaxRatesPage')).TaxRatesPage,
+                  }),
+                },
+                {
+                  path: 'tax/hsn-codes',
+                  lazy: async () => ({
+                    Component: (await import('./pages/settings/HsnCodesPage')).HsnCodesPage,
+                  }),
+                },
+                {
+                  path: 'tax/assignments',
+                  lazy: async () => ({
+                    Component: (await import('./pages/settings/TaxAssignmentsPage'))
+                      .TaxAssignmentsPage,
+                  }),
+                },
+                {
+                  path: 'tax/settings',
+                  lazy: async () => ({
+                    Component: (await import('./pages/settings/GstSettingsPage')).GstSettingsPage,
                   }),
                 },
               ]),

@@ -19,6 +19,38 @@ export const NAV: NavGroup[] = [
     items: [{ label: 'Dashboard', to: '/', perm: 'dashboard.view' }],
   },
   {
+    label: 'Catalog',
+    items: [
+      { label: 'Products', to: '/products', perm: 'products.view' },
+      {
+        label: 'Categories & brands',
+        to: '/categories',
+        perm: 'categories.view',
+        alt: [
+          { to: '/brands', perm: 'brands.view' },
+          { to: '/collections', perm: 'collections.view' },
+        ],
+      },
+      { label: 'Attributes', to: '/attributes', perm: 'attributes.view' },
+    ],
+  },
+  {
+    label: 'Finance',
+    items: [
+      {
+        label: 'GST & tax',
+        to: '/tax/rates',
+        perm: 'tax.view',
+        // Its tabs, so the item stays marked on each of them.
+        alt: [
+          { to: '/tax/hsn-codes', perm: 'tax.view' },
+          { to: '/tax/assignments', perm: 'tax.view' },
+          { to: '/tax/settings', perm: 'tax.view' },
+        ],
+      },
+    ],
+  },
+  {
     label: 'Administration',
     items: [
       {
@@ -28,6 +60,7 @@ export const NAV: NavGroup[] = [
         alt: [{ to: '/roles', perm: 'roles.view' }],
       },
       { label: 'Audit logs', to: '/audit-logs', perm: 'audit_logs.view' },
+      { label: 'Settings', to: '/settings', perm: 'settings.view' },
     ],
   },
 ];

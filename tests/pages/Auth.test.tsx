@@ -118,7 +118,7 @@ describe('passwords by email', () => {
 
   it('accepts an invitation and signs the new staff member in', async () => {
     let sent: unknown;
-    loginAnswers('session', catalogManager, ['products.view']);
+    loginAnswers('session', catalogManager, ['products.export']);
     server.use(
       http.post(`${API}/admin/auth/accept-invite`, async ({ request }) => {
         sent = await request.json();
@@ -185,8 +185,9 @@ describe('passwords by email', () => {
 });
 
 describe('permissions', () => {
+  // products.export opens no page, so there is nowhere to send them but their profile.
   it('sends staff without the dashboard permission to their profile', async () => {
-    signedIn(catalogManager, ['products.view']);
+    signedIn(catalogManager, ['products.export']);
     const { location } = renderApp('/');
     await screen.findByRole('heading', { level: 1, name: 'Your profile' });
     expect(location()).toBe('/profile');
