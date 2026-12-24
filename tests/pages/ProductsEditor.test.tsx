@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { IDS, productsApi, renderProductPages, requireReauthOnce } from '../msw/productsApi';
-import { callsTo } from '../msw/server';
+import { callsTo, requests } from '../msw/server';
 import { catalogManager, signedIn } from '../msw/session';
 
 type User = ReturnType<typeof renderProductPages>['user'];
@@ -389,9 +389,13 @@ describe('status', () => {
     const { user, location } = renderProductPages(`/products/${IDS.jhumka}?tab=status`);
     await user.click(await screen.findByRole('button', { name: 'Delete product' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete Kundan Pearl Jhumkas?' });
+    const detailReads = () => requests.filter((r) => r === `/admin/products/${IDS.jhumka}`).length;
+    const readsBefore = detailReads();
     await user.click(within(dialog).getByRole('button', { name: 'Delete product' }));
     await waitFor(() => expect(location()).toBe('/products'));
     expect(callsTo('DELETE', `/admin/products/${IDS.jhumka}`)).toHaveLength(1);
     expect(await screen.findByText('33 products')).toBeInTheDocument();
+    // The deleted product is not fetched again (the live check saw a 404 from that).
+    expect(detailReads()).toBe(readsBefore);
   });
 });

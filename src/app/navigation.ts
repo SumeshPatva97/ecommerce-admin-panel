@@ -19,6 +19,10 @@ export const NAV: NavGroup[] = [
     items: [{ label: 'Dashboard', to: '/', perm: 'dashboard.view' }],
   },
   {
+    label: 'Sales',
+    items: [{ label: 'Orders', to: '/orders', perm: 'orders.view' }],
+  },
+  {
     label: 'Catalog',
     items: [
       { label: 'Products', to: '/products', perm: 'products.view' },
@@ -32,6 +36,14 @@ export const NAV: NavGroup[] = [
         ],
       },
       { label: 'Attributes', to: '/attributes', perm: 'attributes.view' },
+      // Inventory & barcodes (AD-4) sit under Catalog, as in ADMIN_SITEMAP A-18 … A-21.
+      {
+        label: 'Inventory',
+        to: '/inventory',
+        perm: 'inventory.view',
+        alt: [{ to: '/inventory/low-stock', perm: 'inventory.view' }],
+      },
+      { label: 'Barcodes & labels', to: '/barcodes', perm: 'barcodes.view' },
     ],
   },
   {

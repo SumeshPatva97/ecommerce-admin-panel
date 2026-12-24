@@ -6,7 +6,8 @@ Admin panel for the shop: React, TypeScript, Vite. In the project documentation 
 Phase 6 of the project. The work is split into milestones AD-1 to AD-8
 (`project-documentation/10-project-management/IMPLEMENTATION_ROADMAP.md`). This repository has
 milestone AD-1 (sign-in and shell, then staff, roles and audit logs), AD-2 (settings, GST and
-tax, catalog masters) and AD-3 (products). None of them has been accepted yet.
+tax, catalog masters), AD-3 (products), AD-4 (inventory and barcodes) and the orders part of
+AD-6. None of them has been accepted yet.
 
 ## What works now (AD-1, first slice)
 
@@ -109,6 +110,48 @@ Images: with no image service set up on the API (its mock mode), catalog screens
 image address instead; the product screen adds a record with the issued id and says that the file
 was not uploaded. A real upload has not been tried.
 
+## Inventory and barcodes (AD-4)
+
+Menu group **Catalog** › **Inventory** and **Barcodes & labels** (ADMIN_SITEMAP A-18 … A-21).
+
+- **Inventory** (`/inventory`, `inventory.view`) and **Low stock** (`/inventory/low-stock`): stock
+  per variant with search, category, brand and stock filters and sort, kept in the address; scanner
+  lookup (type or scan a SKU, then Enter) shows the variant with its recent changes. Stock value
+  shows only with `reports.view`. The low-stock level of a variant can be changed
+  (`inventory.update`).
+- **Record movement** (`/inventory/movements/new`, `inventory.create`): stock in, out or
+  adjustment for one or many variants (up to 500, or a pasted `SKU, quantity` list), with reason
+  and reference. Each attempt sends a new idempotency key; not enough stock is shown on its line.
+- **History** (`/inventory/:variantId/history`): movements of one variant with type, date and
+  "changed by" filters.
+- **Barcodes & labels** (`/barcodes`, `barcodes.view`): barcode image (Code 128 of the barcode
+  value, SKU by default), label preview and a PDF (`barcodes.create`) for 50×25 mm thermal or an
+  A4 sheet of 65 labels.
+
+Not built (API has no endpoint): CSV upload, label templates. The movement and history screens
+are pages, not drawers.
+
+## Orders (AD-6, first part)
+
+Menu group **Sales** › **Orders** (`/orders`, `orders.view`).
+
+- **List**: search (order number, email, phone, AWB, SKU), status, payment, date and total filters
+  and sort, kept in the address; quick views "To process" and "Payment issues"; cards on phones.
+- **Order** (`/orders/:orderId`): items, totals, customer, addresses, dates, read-only payments,
+  shipments and refunds, invoices (PDF download) and the timeline; internal notes.
+- **Actions**: only the status changes the API allows from the current status (`orders.update`);
+  "Mark shipped" waits for a shipment with an AWB; cancel with reason (CONFIRMED, PROCESSING or
+  PACKED; `orders.update` and `orders.approve`); approve or reject a cancellation request
+  (`orders.approve`). If the order changed meanwhile, the screen reloads it and says so. A
+  status-change note is shown to the customer; the dialog says so.
+
+Found in the API, not changed here: `POST /admin/orders/:id/status` moves a cancellation request
+to PROCESSING with only `orders.update`, skipping the reject flow (no `orders.approve` check, no
+message to the customer). The panel never offers it.
+
+Not built: bulk status, export, packing slips, "notifications sent" (no API endpoints);
+customers, payments, shipments and refunds screens (rest of AD-6).
+
 ## Run it
 
 Needs Node 24 and the API running on `http://localhost:4000`.
@@ -134,12 +177,12 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-24, after AD-2 and AD-3): formatting clean, no type errors, no lint warnings,
-155 tests in 16 files pass, build passes.
+Last run (2026-12-24, after AD-4 and the orders part of AD-6): formatting clean, no type
+errors, no lint warnings, 193 tests in 21 files pass, build passes.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
 shapes of the matching modules in `ecommerce-api` (auth, staff, audit, settings, tax, catalog,
-products).
+products, inventory, barcodes, orders).
 
 ## Live check against the real API (2026-12-24)
 
@@ -181,13 +224,46 @@ The one failed check was the script's own: the browser logs the API's 403 `REAUT
 answer as a console error before the re-authentication dialog opens. That is the expected flow.
 The second test account stays active in `ecommerce_dev`; its sign-in details were not kept.
 
+### Third run: settings, GST and tax, catalog and products (2026-12-24)
+
+On the owner's go-ahead, a third test Superadmin was created the same way and signed in. The run
+passed 23 of 27 checks against the real API:
+
+- the menu shows Products, Categories & brands, Attributes, GST & tax and Settings;
+- Settings lists the API's setting groups; tax rates, HSN codes, assignments and GST settings load
+  (seller state 27, set earlier);
+- a test category and a test brand were created; collections and attributes load (`ecommerce_dev`
+  has no attributes yet, so no attribute page was opened);
+- a test product was saved as a draft and the editor opened; all seven tabs open without errors;
+  search by SKU finds it; no sideways scroll on the product list at 390 px;
+- the test product, brand and category were deleted again from their pages; the audit log lists
+  the create and delete entries; sign out.
+
+Three failed checks were the script's own: it looked for "Draft" while the badge shows "DRAFT" in
+capitals, and for a Restore button after a delete, while the panel goes back to the list. The
+public API no longer lists the test category or brand. The fourth: after deleting the product the
+browser logged a 404 for it — the editor fetched the deleted product once more. The delete now
+leaves the page before the product is dropped from the cache; the mock tests could not reproduce
+the 404, so this fix is not yet confirmed live.
+
+The third test account stays active in `ecommerce_dev`; its sign-in details were not kept. With
+the second one, both Superadmin places (`SUPERADMIN_MAX` 2) were taken.
+
+Afterwards, on the owner's go-ahead, the second test account was disabled through the API's own
+staff service (acting as the third account, with a reason; the audit log records it), from a
+script outside this repository. The third could not be disabled too: the API refuses to disable
+the last active Superadmin, and `ecommerce_dev` has no other. It should be disabled from the
+staff page by the next test account. One Superadmin place is free again.
+
 ## Not checked yet
 
 - Inviting staff, changing roles or overrides, and saving a role against the real API (the
   second run changed only the status of the first test account).
-- Settings, GST and tax, catalog masters and products against the real API (built and tested
-  with the mock API only).
+- Saving settings or tax changes, editing categories, brands and attributes, variants, images
+  and publishing a product against the real API (the third run only viewed these screens and
+  created and deleted one test category, brand and draft product).
 - A real image upload.
+- Inventory, barcodes and orders against the real API (mock API only).
 - Re-authentication and revoking another device against the real API (only one device was
   signed in; no screen yet asks for re-authentication).
 - Staff with a role other than Superadmin.

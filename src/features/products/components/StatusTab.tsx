@@ -83,8 +83,10 @@ export function StatusTab({ product }: { product: AdminProduct }) {
           onClose={close}
           onConfirm={async () => {
             await withReauth(() => deleteProduct(product.id));
+            // Leave the page first: forgetting it while it is open makes it fetch the
+            // deleted product again (a 404 seen in the 2026-12-24 live check).
+            await navigate('/products', { replace: true });
             cache.forget(product.id);
-            void navigate('/products', { replace: true });
           }}
         />
       );

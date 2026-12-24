@@ -67,6 +67,21 @@ export const routes: RouteObject[] = [
                   Component: (await import('./pages/ProfilePage')).ProfilePage,
                 }),
               },
+              // Orders (AD-6, first part). Controls inside check orders.update / .approve.
+              guarded('orders.view', [
+                {
+                  path: 'orders',
+                  lazy: async () => ({
+                    Component: (await import('./pages/orders/OrderListPage')).OrderListPage,
+                  }),
+                },
+                {
+                  path: 'orders/:orderId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/orders/OrderDetailPage')).OrderDetailPage,
+                  }),
+                },
+              ]),
               // Products (AD-3). Controls inside check products.update / .delete themselves.
               guarded('products.view', [
                 {
@@ -88,6 +103,46 @@ export const routes: RouteObject[] = [
                   lazy: async () => ({
                     Component: (await import('./pages/products/ProductCreatePage'))
                       .ProductCreatePage,
+                  }),
+                },
+              ]),
+              // Inventory & barcodes (AD-4). Movement and history pages are reached from links.
+              guarded('inventory.view', [
+                {
+                  path: 'inventory',
+                  lazy: async () => ({
+                    Component: (await import('./pages/inventory/InventoryListPage'))
+                      .InventoryListPage,
+                  }),
+                },
+                {
+                  path: 'inventory/low-stock',
+                  lazy: async () => ({
+                    Component: (await import('./pages/inventory/InventoryListPage')).LowStockPage,
+                  }),
+                },
+                {
+                  path: 'inventory/:variantId/history',
+                  lazy: async () => ({
+                    Component: (await import('./pages/inventory/InventoryHistoryPage'))
+                      .InventoryHistoryPage,
+                  }),
+                },
+              ]),
+              guarded('inventory.create', [
+                {
+                  path: 'inventory/movements/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/inventory/StockMovementPage'))
+                      .StockMovementPage,
+                  }),
+                },
+              ]),
+              guarded('barcodes.view', [
+                {
+                  path: 'barcodes',
+                  lazy: async () => ({
+                    Component: (await import('./pages/inventory/BarcodesPage')).BarcodesPage,
                   }),
                 },
               ]),
