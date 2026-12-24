@@ -25,6 +25,14 @@ export const routes: RouteObject[] = [
               Component: (await import('./pages/AuthPages')).ForgotPasswordPage,
             }),
           },
+          // Accepting an invitation signs in; the guard then takes the new staff member inside.
+          {
+            path: 'accept-invite',
+            lazy: async () => {
+              const { NewPasswordPage } = await import('./pages/AuthPages');
+              return { Component: () => <NewPasswordPage purpose="invite" /> };
+            },
+          },
         ],
       },
       {
@@ -32,13 +40,6 @@ export const routes: RouteObject[] = [
         lazy: async () => {
           const { NewPasswordPage } = await import('./pages/AuthPages');
           return { Component: () => <NewPasswordPage purpose="reset" /> };
-        },
-      },
-      {
-        path: 'accept-invite',
-        lazy: async () => {
-          const { NewPasswordPage } = await import('./pages/AuthPages');
-          return { Component: () => <NewPasswordPage purpose="invite" /> };
         },
       },
       {

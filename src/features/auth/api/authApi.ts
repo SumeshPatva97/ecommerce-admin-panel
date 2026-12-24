@@ -37,8 +37,12 @@ export async function resetPassword(token: string, newPassword: string): Promise
   await api.post('/admin/auth/reset-password', { token, newPassword });
 }
 
-export async function acceptInvite(token: string, password: string): Promise<void> {
-  await api.post('/admin/auth/accept-invite', { token, password });
+/**
+ * Sets the password of an invited staff member. Like sign-in, the API answers with a session or,
+ * for an account that must have two-step verification, with an enrolment token.
+ */
+export async function acceptInvite(token: string, password: string): Promise<LoginOutcome> {
+  return (await api.post<LoginOutcome>('/admin/auth/accept-invite', { token, password })).data;
 }
 
 export async function getMe(signal?: AbortSignal): Promise<StaffMe> {

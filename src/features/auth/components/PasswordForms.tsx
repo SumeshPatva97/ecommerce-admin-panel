@@ -9,7 +9,16 @@ import { PasswordField, TextField } from '@/components/ui/Field';
 import { applyApiError, type FormProblem } from '@/lib/forms';
 
 import { acceptInvite, forgotPassword, resetPassword } from '../api/authApi';
-import { emailSchema, newPasswordSchema, type EmailValues, type NewPasswordValues } from '../types';
+import { signIn } from '../session';
+import {
+  emailSchema,
+  isEnrollmentRequired,
+  isMfaChallenge,
+  newPasswordSchema,
+  type EmailValues,
+  type NewPasswordValues,
+} from '../types';
+import { LoginFlow } from './LoginFlow';
 
 /** Always the same answer, whether or not a staff account has that address (R-07). */
 export function ForgotPasswordForm() {
@@ -68,9 +77,14 @@ type NewPasswordProps = {
   purpose: 'reset' | 'invite';
 };
 
-/** Sets a password from an emailed link. The API checks the password policy. */
+/**
+ * Sets a password from an emailed link. The API checks the password policy. Accepting an
+ * invitation signs the staff member in, or first asks them to set up two-step verification; the
+ * guest guard of the route then takes them into the panel.
+ */
 export function NewPasswordForm({ token, purpose }: NewPasswordProps) {
   const [done, setDone] = useState(false);
+  const [enrollmentToken, setEnrollmentToken] = useState<string | null>(null);
   const [problem, setProblem] = useState<FormProblem | null>(null);
   const {
     register,
@@ -82,6 +96,17 @@ export function NewPasswordForm({ token, purpose }: NewPasswordProps) {
     mode: 'onTouched',
     defaultValues: { newPassword: '', confirm: '' },
   });
+
+  if (enrollmentToken !== null) {
+    return (
+      <div className="space-y-5">
+        <FormAlert tone="success">
+          Your password is set. Your account needs two-step verification before you can use it.
+        </FormAlert>
+        <LoginFlow enrollmentToken={enrollmentToken} />
+      </div>
+    );
+  }
 
   if (done) {
     return (
@@ -95,12 +120,18 @@ export function NewPasswordForm({ token, purpose }: NewPasswordProps) {
   const submit = handleSubmit(async ({ newPassword }) => {
     setProblem(null);
     try {
-      if (purpose === 'invite') await acceptInvite(token, newPassword);
-      else await resetPassword(token, newPassword);
-      setDone(true);
+      if (purpose === 'reset') {
+        await resetPassword(token, newPassword);
+        setDone(true);
+        return;
+      }
+      const outcome = await acceptInvite(token, newPassword);
+      if (isEnrollmentRequired(outcome)) setEnrollmentToken(outcome.enrollmentToken);
+      else if (isMfaChallenge(outcome)) setDone(true);
+      else signIn(outcome);
     } catch (error) {
       // The API names the field `password` (invite) or `newPassword` (reset).
-      const found = applyApiError(error, setError, ['newPassword']);
+      const found = applyApiError(error, setError, ['newPassword'], { password: 'newPassword' });
       setProblem(found);
     }
   });

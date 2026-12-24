@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { envelope, errorEnvelope } from '../msw/fixtures';
 import { API, callsTo, http, HttpResponse, server } from '../msw/server';
-import { CHALLENGE_ID, catalogManager, loginAnswers, signedIn } from '../msw/session';
+import {
+  CHALLENGE_ID,
+  catalogManager,
+  loginAnswers,
+  sessionPayload,
+  signedIn,
+} from '../msw/session';
 import { renderApp } from '../renderApp';
 
 async function fillLogin(user: ReturnType<typeof renderApp>['user'], password = 'correct horse') {
@@ -110,8 +116,9 @@ describe('passwords by email', () => {
     expect(await screen.findByText(/if a staff account uses this address/i)).toBeInTheDocument();
   });
 
-  it('accepts an invitation with a password the API agrees to', async () => {
+  it('accepts an invitation and signs the new staff member in', async () => {
     let sent: unknown;
+    loginAnswers('session', catalogManager, ['products.view']);
     server.use(
       http.post(`${API}/admin/auth/accept-invite`, async ({ request }) => {
         sent = await request.json();
@@ -120,30 +127,54 @@ describe('passwords by email', () => {
           ? HttpResponse.json(
               errorEnvelope('VALIDATION_ERROR', 'Check the highlighted fields.', [
                 {
-                  field: 'newPassword',
+                  field: 'password',
                   code: 'PASSWORD_TOO_SHORT',
                   message: 'Password must be at least 10 characters.',
                 },
               ]),
               { status: 422 },
             )
-          : HttpResponse.json(envelope({ accepted: true }));
+          : HttpResponse.json(envelope(sessionPayload(catalogManager)));
       }),
     );
-    const { user } = renderApp('/accept-invite?token=invite-1');
+    const { user, location } = renderApp('/accept-invite?token=invite-1');
     const password = await screen.findByLabelText(/^new password/i);
     await user.type(password, 'short');
     await user.type(screen.getByLabelText(/repeat the new password/i), 'short');
     await user.click(screen.getByRole('button', { name: 'Create my account' }));
-    expect(await screen.findByText('Password must be at least 10 characters.')).toBeInTheDocument();
+    expect(password).toHaveAccessibleDescription(
+      expect.stringContaining('Password must be at least 10 characters.'),
+    );
 
     await user.clear(password);
     await user.type(password, 'a long enough one');
     await user.clear(screen.getByLabelText(/repeat the new password/i));
     await user.type(screen.getByLabelText(/repeat the new password/i), 'a long enough one');
     await user.click(screen.getByRole('button', { name: 'Create my account' }));
-    expect(await screen.findByText('Your account is ready.')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: 'Your profile' });
+    expect(location()).toBe('/profile');
     expect(sent).toEqual({ token: 'invite-1', password: 'a long enough one' });
+  });
+
+  it('takes an invited Superadmin through setting up two-step verification', async () => {
+    loginAnswers('enrol');
+    server.use(
+      http.post(`${API}/admin/auth/accept-invite`, () =>
+        HttpResponse.json(
+          envelope({ mfaEnrollmentRequired: true, enrollmentToken: 'enrol-token', expiresIn: 900 }),
+        ),
+      ),
+    );
+    const { user, location } = renderApp('/accept-invite?token=invite-2');
+    await user.type(await screen.findByLabelText(/^new password/i), 'a long enough one');
+    await user.type(screen.getByLabelText(/repeat the new password/i), 'a long enough one');
+    await user.click(screen.getByRole('button', { name: 'Create my account' }));
+    expect(await screen.findByText(/your password is set/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Set up two-step verification' }));
+    await user.type(await screen.findByLabelText(/authenticator code/i), '123456');
+    await user.click(screen.getByRole('button', { name: 'Turn on and sign in' }));
+    await screen.findByRole('heading', { level: 1, name: /welcome, asha/i });
+    expect(location()).toBe('/');
   });
 
   it('explains an incomplete link instead of showing the form', async () => {

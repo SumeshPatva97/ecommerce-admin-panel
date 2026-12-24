@@ -8,11 +8,13 @@ export type FormProblem = { message: string; requestId: string | null };
  * Puts an API failure where the visitor can act on it (FRONTEND_STRUCTURE.md §11.4, §14.2 rule
  * 4): a detail that names a field of this form becomes that field's error; anything else comes
  * back as one message for the top of the form. Returns null when every detail found its field.
+ * `aliases` maps an API field name to this form's field where the two differ.
  */
 export function applyApiError<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fields: readonly Path<T>[],
+  aliases: Readonly<Record<string, Path<T>>> = {},
 ): FormProblem | null {
   if (!isApiError(error)) {
     return { message: 'Something went wrong. Please try again.', requestId: null };
@@ -32,7 +34,8 @@ export function applyApiError<T extends FieldValues>(
   const unmapped: string[] = [];
   let mapped = 0;
   for (const detail of error.details) {
-    const field = fields.find((name) => name === detail.field);
+    const wanted = (detail.field !== undefined ? aliases[detail.field] : undefined) ?? detail.field;
+    const field = fields.find((name) => name === wanted);
     if (field === undefined) {
       unmapped.push(detail.message);
       continue;

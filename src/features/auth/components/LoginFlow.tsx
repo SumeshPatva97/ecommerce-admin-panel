@@ -27,10 +27,15 @@ type Step =
 
 /**
  * Staff sign-in. Where the staff member goes next is decided by the guest guard of the route,
- * which sees the session change; this flow only establishes the session.
+ * which sees the session change; this flow only establishes the session. `enrollmentToken` starts
+ * at setting up two-step verification (after accepting an invitation).
  */
-export function LoginFlow() {
-  const [step, setStep] = useState<Step>({ kind: 'password' });
+export function LoginFlow({ enrollmentToken }: { enrollmentToken?: string } = {}) {
+  const [step, setStep] = useState<Step>(
+    enrollmentToken === undefined
+      ? { kind: 'password' }
+      : { kind: 'enrol', enrollmentToken, enrollment: null },
+  );
   if (step.kind === 'code') {
     return (
       <CodeForm
