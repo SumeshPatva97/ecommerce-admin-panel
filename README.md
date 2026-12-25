@@ -150,7 +150,14 @@ Menu group **Sales** › **Orders** (`/orders`, `orders.view`).
 
 Found in the API, not changed here: `POST /admin/orders/:id/status` moves a cancellation request
 to PROCESSING with only `orders.update`, skipping the reject flow (no `orders.approve` check, no
-message to the customer). The panel never offers it.
+message to the customer). The panel never offers it. Fixed in the API on 2026-12-25 (AF-01): the
+route now refuses a pending cancellation request with 409.
+
+Split orders (API change 2026-12-25, AF-02, rule chosen by the owner): an order becomes SHIPPED only
+when all its items have shipped, so after the first parcel it stays PROCESSING or PACKED and the
+remaining items can still get a shipment. "Mark shipped" is refused (409, the API's message is
+shown) while an item is in no shipment, and cancelling the whole order is refused once a parcel has
+shipped. The invoice is issued with the last parcel.
 
 Not built: bulk status, export, packing slips, "notifications sent" (no API endpoints).
 
@@ -262,7 +269,8 @@ edit can set a past expiry.
 Found in the API, not changed: template saves have no version check (the form re-reads before
 saving); staff can mark a WhatsApp template approved themselves; the log's recipient filter
 matches the full address; reviews return the customer's full email; a reject reason is never
-shown to the customer.
+shown to the customer. Since the API change of 2026-12-25 (AF-03), reviews show the email
+masked (`r***@example.com`) to staff without `customers.view`.
 
 ## Dashboard and reports (AD-8)
 
@@ -280,6 +288,10 @@ Found in the API, not changed: queued exports never finish (the export worker is
 there is no file storage), so only direct downloads work; the orders report's email search
 confirms an exact email even for staff who see masked emails; the dashboard shows two different
 order counts (placed vs confirmed); low stock includes inactive variants.
+
+Since the API change of 2026-12-25 (AF-04, interim), exports above 10,000 rows (2,000 for PDF) are
+refused with a clear message instead of being queued, so the export status page is not reached for
+now. The panel shows the API's message as is.
 
 ## Run it
 
