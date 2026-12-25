@@ -23,6 +23,8 @@ import { STALE } from '@/lib/apiClient';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/dates';
 
+import { ShipmentTabs } from './ShipmentTabs';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILTER_KEYS = ['q', 'status', 'courier', 'from', 'to', 'orderId'];
 const TEXT_KEYS = ['q', 'courier', 'from', 'to'] as const;
@@ -187,6 +189,7 @@ export function ShipmentListPage() {
   return (
     <>
       <PageHeader title="Shipments" />
+      <ShipmentTabs />
       {query.orderId !== undefined && (
         <FormAlert tone="info" className="mb-4">
           Showing the shipments of one order.{' '}

@@ -181,8 +181,17 @@ Menu group **Sales** › **Shipments** (`/shipments`, `shipping.view`).
   partner exists, OQ-07).
 - **Shipment** (`/shipments/:shipmentId`, changes need `shipping.update`): tracking timeline,
   status changes, courier/AWB edit while pending, manual tracking events, cancel.
+- **Shipping methods** (tab of Shipments, `/shipping/methods`, `shipping.view`;
+  `/shipping/methods/new` with `shipping.create`; edit `shipping.update`; delete
+  `shipping.delete`): list with search and status (active, inactive, deleted); form with name,
+  code, description, type, charge, free-above amount (empty on a "free above" method uses the
+  shop-wide amount from Settings), delivery days, COD allowed and COD fee, sort order, active.
+  Delete is confirmed; the API refuses it while orders use the method (make it inactive instead)
+  and a deleted method cannot be restored.
 
-Not built: shipping methods (`/admin/shipping/methods` exists in the API), export (no endpoint).
+Not built: export (no endpoint); a pincode rule per shipping method (the API has none, OQ-07).
+Found in the API, not changed: the weight-based and zone-based types are accepted but charged
+like a flat method (the form says so); shipping method changes ask for no re-authentication.
 Found in the API, not changed: a tracking event can cancel a shipment without cancelling the
 partner booking; `POST /admin/shipments` has no idempotency key, so a repeated split shipment
 can be created twice; editing the courier of a partner-booked shipment loses the booking link;
@@ -297,8 +306,8 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-25, after AD-5, AD-7 and AD-8): formatting clean, no type errors, no lint
-warnings, 367 tests in 42 files pass, build passes. Run the tests with `--maxWorkers=4` on this
+Last run (2026-12-25, after the shipping methods tab): formatting clean, no type errors, no lint
+warnings, 380 tests in 43 files pass, build passes. Run the tests with `--maxWorkers=4` on this
 machine.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
@@ -394,7 +403,8 @@ taken; the test account can be disabled from its staff page.
   and publishing a product against the real API (the third run only viewed these screens and
   created and deleted one test category, brand and draft product).
 - A real image upload.
-- Inventory, barcodes, orders, customers, shipments, refunds and payments against the real API
+- Inventory, barcodes, orders, customers, shipments, shipping methods, refunds and payments
+  against the real API
   (mock API only). Online payments and refunds through a real gateway cannot be checked yet
   (gateway OQ-06 undecided; only the API's mock provider exists).
 - Coupons, promotions, banners, CMS, notifications, reviews, the dashboard and reports against

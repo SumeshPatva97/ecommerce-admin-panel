@@ -22,7 +22,12 @@ export const NAV: NavGroup[] = [
     label: 'Sales',
     items: [
       { label: 'Orders', to: '/orders', perm: 'orders.view' },
-      { label: 'Shipments', to: '/shipments', perm: 'shipping.view' },
+      {
+        label: 'Shipments',
+        to: '/shipments',
+        perm: 'shipping.view',
+        alt: [{ to: '/shipping/methods', perm: 'shipping.view' }],
+      },
       {
         label: 'Refunds & payments',
         to: '/refunds',

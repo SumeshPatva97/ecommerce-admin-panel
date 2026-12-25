@@ -97,6 +97,20 @@ export const routes: RouteObject[] = [
                       .ShipmentDetailPage,
                   }),
                 },
+                {
+                  path: 'shipping/methods',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShippingMethodsPages'))
+                      .ShippingMethodListPage,
+                  }),
+                },
+                {
+                  path: 'shipping/methods/:methodId',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShippingMethodsPages'))
+                      .ShippingMethodEditPage,
+                  }),
+                },
               ]),
               guarded('shipping.create', [
                 {
@@ -104,6 +118,13 @@ export const routes: RouteObject[] = [
                   lazy: async () => ({
                     Component: (await import('./pages/shipments/ShipmentCreatePage'))
                       .ShipmentCreatePage,
+                  }),
+                },
+                {
+                  path: 'shipping/methods/new',
+                  lazy: async () => ({
+                    Component: (await import('./pages/shipments/ShippingMethodsPages'))
+                      .ShippingMethodEditPage,
                   }),
                 },
               ]),

@@ -19,3 +19,4 @@ export { shipmentKeys } from './keys';
 export * from './labels';
 export { AWB_PATTERN, createSchema, type CreateValues } from './schemas';
 export * from './types';
+export * from './methods';
