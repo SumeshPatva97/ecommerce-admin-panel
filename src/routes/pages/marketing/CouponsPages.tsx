@@ -56,6 +56,7 @@ import { cn } from '@/lib/cn';
 import { applyApiError, toProblem, type FormProblem } from '@/lib/forms';
 import { formatINR } from '@/lib/money';
 import { can, usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 import { useSessionStore } from '@/stores/sessionStore';
 
 import { NotFoundPage } from '../ErrorPages';
@@ -388,9 +389,12 @@ function CouponHeaderActions({
           ]}
           onConfirm={async () => {
             await deleteCoupon(coupon.id);
-            queryClient.removeQueries({ queryKey: marketingKeys.coupons.detail(coupon.id) });
-            void queryClient.invalidateQueries({ queryKey: marketingKeys.coupons.all() });
-            void navigate('/coupons', { replace: true });
+            await navigate('/coupons', { replace: true });
+            forgetDeleted(
+              queryClient,
+              [...marketingKeys.coupons.all(), 'list'],
+              marketingKeys.coupons.detail(coupon.id),
+            );
           }}
         />
       )}

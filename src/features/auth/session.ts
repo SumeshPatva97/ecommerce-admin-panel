@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import {
+  isApiError,
+  isRetryable,
   onSessionEvent,
   PRIVATE_ROOT,
   qk,
@@ -123,14 +125,33 @@ export function initSession(client: QueryClient): () => void {
   };
 }
 
-/** On page load the access token is gone by design; the refresh cookie brings a new one. */
-export async function bootstrapSession(): Promise<void> {
-  try {
-    await refreshSession();
-  } catch {
-    if (useSessionStore.getState().status !== 'authenticated') {
-      useSessionStore.getState().setAnonymous();
+/** Waits before repeating a start-up refresh that failed for a reason other than "no session". */
+export const BOOTSTRAP_RETRY_DELAYS_MS = [1000, 3000, 6000];
+
+const isTransient = (error: unknown): boolean =>
+  isRetryable(error) || (isApiError(error) && error.status === 429);
+
+/**
+ * On page load the access token is gone by design; the refresh cookie brings a new one. A busy
+ * server (429), a 5xx or a network failure says nothing about the session, so the refresh is
+ * repeated a few times before the sign-in page shows; 401/403 means there is no session.
+ */
+export async function bootstrapSession(
+  delays: readonly number[] = BOOTSTRAP_RETRY_DELAYS_MS,
+): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await refreshSession();
+      return;
+    } catch (error) {
+      const delay = delays[attempt];
+      if (!isTransient(error) || delay === undefined) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      if (useSessionStore.getState().status === 'authenticated') return;
     }
+  }
+  if (useSessionStore.getState().status !== 'authenticated') {
+    useSessionStore.getState().setAnonymous();
   }
 }
 

@@ -306,8 +306,8 @@ npm test
 npm run build
 ```
 
-Last run (2026-12-25, after the shipping methods tab): formatting clean, no type errors, no lint
-warnings, 380 tests in 43 files pass, build passes. Run the tests with `--maxWorkers=4` on this
+Last run (2026-12-25, after the fourth live check's fixes): formatting clean, no type errors, no
+lint warnings, 383 tests in 44 files pass, build passes. Run the tests with `--maxWorkers=4` on this
 machine.
 
 The tests use the real routes and providers with a mock API (MSW). The mock answers follow the
@@ -395,6 +395,43 @@ address was removed through the API's staff service. The owner accepted the invi
 two-step verification and signed in. With the third test account, both Superadmin places are
 taken; the test account can be disabled from its staff page.
 
+### Fourth run: every screen, with an Admin (not Superadmin) account (2026-12-25)
+
+At the owner's request, run against the real API and `ecommerce_dev` in headless Chrome. Each
+run invited one test staff user `admin-live-adm-…@example.com` with the system **Admin** role
+(all permissions; it does not take a Superadmin place) through the API's own staff service,
+acting as the "Live Check" test Superadmin; the invitation link was read from the API's fake
+email outbox. Four test accounts were used (the first runs found the problems below); all four
+are now disabled. Passwords and two-step secrets existed only in the script's memory.
+
+Last run: **49 of 49 steps passed**: invitation, password, two-step enrolment, dashboard on real
+figures, a reload keeping the session, 33 screens (orders, shipments, shipping methods, refunds,
+payments, customers, products, inventory, low stock, barcodes, categories, brands, collections,
+attributes, coupons, promotions, banners, homepage blocks, CMS pages, reviews, reports and three
+report pages, notification templates and log, settings, tax rates and settings, staff, roles,
+audit log, profile), an order and a customer detail page, a shipping method created inactive,
+edited, listed and deleted, a coupon (2030 dates, inactive) created and deleted, a sales report
+CSV export downloaded, and sign out. The only failed request was the expected 401 of the
+start-up refresh before the invitation was accepted. Test data left behind: the deleted
+shipping methods and coupons stay as soft-deleted rows (their codes stay taken), and the audit
+log records every step.
+
+Found and fixed in the panel:
+
+- After deleting a coupon (the same for promotions, banners, homepage blocks, CMS pages,
+  shipping methods and products), the open detail page fetched the deleted record again (404).
+  Deletes now go to the list first and drop the record's cache only once no page shows it
+  (`src/lib/queryCache.ts`).
+- A page load whose session refresh met a busy server (429), a server error or a network failure
+  showed the sign-in page although the session was still valid. The start-up refresh is now
+  repeated after 1, 3 and 6 seconds; only "no session" (401/403) shows the sign-in page. Found
+  because the API allows 30 refreshes a minute per address and the first script reloaded the
+  page for every screen.
+
+Not covered by this run: saving settings, tax, roles or catalog changes; banners and CMS pages
+being created; refunds, shipments and order status changes (no order in `ecommerce_dev` can be
+shipped); a staff role with limited permissions.
+
 ## Not checked yet
 
 - Inviting staff, changing roles or overrides, and saving a role against the real API (the
@@ -403,13 +440,13 @@ taken; the test account can be disabled from its staff page.
   and publishing a product against the real API (the third run only viewed these screens and
   created and deleted one test category, brand and draft product).
 - A real image upload.
-- Inventory, barcodes, orders, customers, shipments, shipping methods, refunds and payments
-  against the real API
-  (mock API only). Online payments and refunds through a real gateway cannot be checked yet
-  (gateway OQ-06 undecided; only the API's mock provider exists).
-- Coupons, promotions, banners, CMS, notifications, reviews, the dashboard and reports against
-  the real API (mock API only).
+- Changes on inventory, barcodes, orders, shipments, refunds and payments against the real API
+  (the fourth run opened these screens; it changed only a shipping method and a coupon). Online
+  payments and refunds through a real gateway cannot be checked yet (gateway OQ-06 undecided;
+  only the API's mock provider exists).
+- Creating promotions, banners, homepage blocks and CMS pages, editing notification templates,
+  moderating reviews and queued report exports against the real API.
 - Re-authentication and revoking another device against the real API (only one device was
   signed in; no screen yet asks for re-authentication).
-- Staff with a role other than Superadmin.
+- Staff with a limited role (the fourth run used the Admin role, which has every permission).
 - Other browsers, accessibility and performance.

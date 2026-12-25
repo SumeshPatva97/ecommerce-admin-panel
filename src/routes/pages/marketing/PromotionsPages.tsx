@@ -54,6 +54,7 @@ import { isNotFound, STALE } from '@/lib/apiClient';
 import { cn } from '@/lib/cn';
 import { applyApiError, type FormProblem } from '@/lib/forms';
 import { can, usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 import { useSessionStore } from '@/stores/sessionStore';
 
 import { NotFoundPage } from '../ErrorPages';
@@ -363,9 +364,8 @@ function PromotionHeaderActions({
           ]}
           onConfirm={async () => {
             await deletePromotion(promotion.id);
-            queryClient.removeQueries({ queryKey: detailKey });
-            void queryClient.invalidateQueries({ queryKey: marketingKeys.promotions.all() });
-            void navigate('/promotions', { replace: true });
+            await navigate('/promotions', { replace: true });
+            forgetDeleted(queryClient, [...marketingKeys.promotions.all(), 'list'], detailKey);
           }}
         />
       )}

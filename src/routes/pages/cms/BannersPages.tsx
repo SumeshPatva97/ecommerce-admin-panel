@@ -44,6 +44,7 @@ import { isNotFound, STALE } from '@/lib/apiClient';
 import { formatDateTime } from '@/lib/dates';
 import { applyApiError, toProblem, type FormProblem } from '@/lib/forms';
 import { usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 
 import { NotFoundPage } from '../ErrorPages';
 
@@ -404,9 +405,12 @@ function BannerForm({ banner }: { banner: Banner | null }) {
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             await withReauth(() => deleteBanner(banner.id));
-            queryClient.removeQueries({ queryKey: cmsKeys.banners.detail(banner.id) });
-            refresh();
-            void navigate('/banners', { replace: true });
+            await navigate('/banners', { replace: true });
+            forgetDeleted(
+              queryClient,
+              [...cmsKeys.banners.all(), 'list'],
+              cmsKeys.banners.detail(banner.id),
+            );
           }}
         />
       )}

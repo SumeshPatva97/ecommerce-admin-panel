@@ -44,6 +44,7 @@ import { isNotFound, STALE } from '@/lib/apiClient';
 import { cn } from '@/lib/cn';
 import { applyApiError, toProblem, type FormProblem } from '@/lib/forms';
 import { usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 
 import { NotFoundPage } from '../ErrorPages';
 
@@ -362,9 +363,12 @@ function BlockForm({ block }: { block: CmsBlock | null }) {
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             await withReauth(() => deleteBlock(block.id));
-            queryClient.removeQueries({ queryKey: cmsKeys.blocks.detail(block.id) });
-            refresh();
-            void navigate('/cms/blocks', { replace: true });
+            await navigate('/cms/blocks', { replace: true });
+            forgetDeleted(
+              queryClient,
+              [...cmsKeys.blocks.all(), 'list'],
+              cmsKeys.blocks.detail(block.id),
+            );
           }}
         />
       )}

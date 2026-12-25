@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 
 import { getProduct } from './api';
 import { LOOKUP_STALE, lookupKeys, productKeys } from './keys';
@@ -36,8 +37,7 @@ export function useProductCache() {
       await queryClient.invalidateQueries({ queryKey: productKeys.detail(productId) });
     },
     forget: (productId: string) => {
-      queryClient.removeQueries({ queryKey: productKeys.detail(productId) });
-      void queryClient.invalidateQueries({ queryKey: productKeys.lists() });
+      forgetDeleted(queryClient, productKeys.lists(), productKeys.detail(productId));
     },
   };
 }

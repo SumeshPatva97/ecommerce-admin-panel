@@ -41,6 +41,7 @@ import { isNotFound, STALE } from '@/lib/apiClient';
 import { formatDateTime } from '@/lib/dates';
 import { applyApiError, toProblem, type FormProblem } from '@/lib/forms';
 import { usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 
 import { NotFoundPage } from '../ErrorPages';
 
@@ -289,9 +290,12 @@ function PageForm({ cmsPage }: { cmsPage: CmsPage | null }) {
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             await withReauth(() => deletePage(cmsPage.id));
-            queryClient.removeQueries({ queryKey: cmsKeys.pages.detail(cmsPage.id) });
-            refresh();
-            void navigate('/cms/pages', { replace: true });
+            await navigate('/cms/pages', { replace: true });
+            forgetDeleted(
+              queryClient,
+              [...cmsKeys.pages.all(), 'list'],
+              cmsKeys.pages.detail(cmsPage.id),
+            );
           }}
         />
       )}

@@ -39,6 +39,7 @@ import { isNotFound, STALE } from '@/lib/apiClient';
 import { applyApiError, type FormProblem } from '@/lib/forms';
 import { formatINR } from '@/lib/money';
 import { usePermission } from '@/lib/permissions';
+import { forgetDeleted } from '@/lib/queryCache';
 
 import { NotFoundPage } from '../ErrorPages';
 import { ShipmentTabs } from './ShipmentTabs';
@@ -267,9 +268,12 @@ function MethodForm({ method }: { method: ShippingMethod | null }) {
           onClose={() => setConfirming(false)}
           onConfirm={async () => {
             await withReauth(() => deleteShippingMethod(method.id));
-            queryClient.removeQueries({ queryKey: shippingMethodKeys.detail(method.id) });
-            refresh();
-            void navigate('/shipping/methods', { replace: true });
+            await navigate('/shipping/methods', { replace: true });
+            forgetDeleted(
+              queryClient,
+              [...shippingMethodKeys.all(), 'list'],
+              shippingMethodKeys.detail(method.id),
+            );
           }}
         />
       )}
