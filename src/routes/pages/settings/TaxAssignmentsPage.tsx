@@ -27,6 +27,7 @@ import {
   listAssignments,
   listHsnCodes,
   TARGET_LABELS,
+  TARGET_PLURALS,
   TARGET_TYPES,
   TargetPicker,
   taxKeys,
@@ -163,7 +164,7 @@ export function TaxAssignmentsPage() {
             <option value="">Products and categories</option>
             {TARGET_TYPES.map((t) => (
               <option key={t} value={t}>
-                {TARGET_LABELS[t]}s
+                {TARGET_PLURALS[t]}
               </option>
             ))}
           </select>

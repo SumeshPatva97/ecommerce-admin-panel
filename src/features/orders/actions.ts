@@ -48,3 +48,16 @@ export const isStaleState = (error: unknown): boolean =>
 
 export const STALE_MESSAGE =
   'This order changed meanwhile. The latest version is loaded now; check it and try again.';
+
+/**
+ * What to say after a 409 `INVALID_STATE_TRANSITION`. The API uses the same code when the order did
+ * not move but the change is not possible (an item is in no shipment, a parcel has already left):
+ * then its own reason is shown, because trying again would not help.
+ */
+export function conflictText(error: unknown, order: Pick<AdminOrder, 'status'>): string {
+  if (!isApiError(error)) return STALE_MESSAGE;
+  const refusedAsIs = error.details.some(
+    (d) => d.code === 'ITEMS_NOT_IN_SHIPMENT' || d.meta?.['currentStatus'] === order.status,
+  );
+  return refusedAsIs ? error.message : STALE_MESSAGE;
+}

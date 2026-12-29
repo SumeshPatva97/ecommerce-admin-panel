@@ -8,7 +8,7 @@ import { usePermission } from '@/lib/permissions';
 
 import { searchTargets } from '../api';
 import { taxKeys } from '../keys';
-import { TARGET_LABELS, type TargetType } from '../types';
+import { TARGET_LABELS, TARGET_PLURALS, type TargetType } from '../types';
 
 const inputClass =
   'h-11 w-full rounded-sm border border-line-400 bg-white px-3 text-sm text-ink-900 focus:border-wine-700';
@@ -42,7 +42,7 @@ export function TargetPicker({
       <TextField
         label={`${label} ID`}
         required
-        hint={`You cannot browse ${label.toLowerCase()}s here; paste the ID.`}
+        hint={`You cannot browse ${TARGET_PLURALS[type].toLowerCase()} here; paste the ID.`}
         error={error}
         {...field}
       />

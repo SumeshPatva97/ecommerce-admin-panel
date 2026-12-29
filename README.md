@@ -444,21 +444,49 @@ Not covered by this run: saving settings, tax, roles or catalog changes; banners
 being created; refunds, shipments and order status changes (no order in `ecommerce_dev` can be
 shipped); a staff role with limited permissions.
 
+### Fifth run: saving changes, and a limited role (2026-12-29)
+
+At the owner's request, run in headless Chrome against the real API and `ecommerce_dev`, on the
+development server. One test Admin and one test staff user with a small custom role were used;
+both are disabled now. Test records were named `Live check …` and deleted afterwards.
+
+Checked and working:
+
+- Product: create, edit details, SEO and HSN, variant price (a price above the MRP is refused),
+  image upload (the API's mock storage), publish (refused without an image), a duplicate SKU
+  refused, an old edit from a second tab refused, delete.
+- Stock: stock in, stock out, a removal above the free stock refused, history.
+- Orders: note, processing, packed, two part shipments, tracking event, shipped, delivered,
+  invoice download, staff cancel with the stock put back, a customer's cancellation request
+  rejected and another approved.
+- Category, brand, attribute with a value, promotion (draft), banner, homepage block and CMS page:
+  create, edit, delete. A review approved and deleted. One setting changed and put back.
+- Tax assignment created after the password check, report CSV export, barcode label preview.
+- Staff: a new role, an invitation, a permission added to the role, one permission blocked for one
+  person, disable (the API refuses the person at once), another device signed out.
+- Limited role: the menu shows only its screens, 34 other addresses are refused, order and
+  product pages have no change buttons, and the API answers 403 by itself.
+
+Found and fixed in the panel:
+
+- When the API refused an order change although the order had not moved (an item in no shipment, a
+  parcel already sent), the page said "This order changed meanwhile … try again". It now shows
+  the API's reason (`conflictText` in `src/features/orders/actions.ts`).
+- The tax assignment filter said "Categorys".
+
+Found in the API and not changed (they need the owner's decision; see
+`API_FIX_PROPOSAL_2026-12-25.md`, note of 2026-12-29): a product with only an HSN code can be
+published, and this panel shows its GST rate, but checkout refuses it until a tax assignment
+exists (Finance › GST & tax › Assignments); and staff without `customers.view` get the customer's
+full email and phone on orders.
+
 ## Not checked yet
 
-- Inviting staff, changing roles or overrides, and saving a role against the real API (the
-  second run changed only the status of the first test account).
-- Saving settings or tax changes, editing categories, brands and attributes, variants, images
-  and publishing a product against the real API (the third run only viewed these screens and
-  created and deleted one test category, brand and draft product).
-- A real image upload.
-- Changes on inventory, barcodes, orders, shipments, refunds and payments against the real API
-  (the fourth run opened these screens; it changed only a shipping method and a coupon). Online
-  payments and refunds through a real gateway cannot be checked yet (gateway OQ-06 undecided;
-  only the API's mock provider exists).
-- Creating promotions, banners, homepage blocks and CMS pages, editing notification templates,
-  moderating reviews and queued report exports against the real API.
-- Re-authentication and revoking another device against the real API (only one device was
-  signed in; no screen yet asks for re-authentication).
-- Staff with a limited role (the fourth run used the Admin role, which has every permission).
+- A real image upload (the API has only mock storage; banners, categories and CMS pages ask for a
+  pasted image address with it).
+- Payments and refunds against the real API. Online payments through a real gateway cannot be
+  checked yet (gateway OQ-06 undecided; only the API's mock provider exists).
+- Editing notification templates (`ecommerce_dev` has none), printing barcode labels, rejecting a
+  review, and queued report exports.
+- Changing tax rates, HSN codes and GST settings.
 - Other browsers, accessibility and performance.

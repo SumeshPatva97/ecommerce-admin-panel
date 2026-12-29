@@ -215,6 +215,7 @@ describe('tax assignments', () => {
       within(rows[2]!).getByRole('button', { name: 'Delete assignment for Kundan choker' }),
     ).toBeInTheDocument();
 
+    expect(screen.getByRole('option', { name: 'Categories' })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Applies to'), 'PRODUCT');
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
     await waitFor(() => expect(location()).toBe('/tax/assignments?targetType=PRODUCT'));

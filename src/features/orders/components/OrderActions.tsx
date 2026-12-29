@@ -16,7 +16,7 @@ import { applyApiError, type FormProblem } from '@/lib/forms';
 import { formatINR } from '@/lib/money';
 import { usePermission } from '@/lib/permissions';
 
-import { isPaid, isStaleState, liveShipments, orderActions, STALE_MESSAGE } from '../actions';
+import { conflictText, isPaid, isStaleState, liveShipments, orderActions } from '../actions';
 import { approveCancellation, cancelOrder, changeOrderStatus, rejectCancellation } from '../api';
 import { useOrderCache } from '../hooks';
 import { CANCEL_REASON_LABELS, REFUND_METHOD_LABELS, STATUS_ACTIONS, words } from '../labels';
@@ -65,7 +65,8 @@ function cancelNotice(result: CancelResult): string {
 
 /**
  * Runs an order change: re-authentication when asked, then the cache. A 409 transition error
- * means the order moved meanwhile: it is reloaded and the page says so (the dialog closes).
+ * means the order moved meanwhile, or that the change is not possible now: the order is reloaded
+ * and the page says which (the dialog closes).
  */
 function useRunChange(order: AdminOrder, onDone: DialogProps['onDone']) {
   const withReauth = useReauth();
@@ -83,7 +84,7 @@ function useRunChange(order: AdminOrder, onDone: DialogProps['onDone']) {
       if (error instanceof ReauthCancelled) return null;
       if (isStaleState(error)) {
         await cache.refresh(order.id).catch(() => undefined);
-        onDone({ tone: 'error', text: STALE_MESSAGE });
+        onDone({ tone: 'error', text: conflictText(error, order) });
         return null;
       }
       return applyApiError(error, setError, fields, aliases);
@@ -414,7 +415,7 @@ export function OrderActionBar({
             } catch (error) {
               if (!isStaleState(error)) throw error;
               await cache.refresh(order.id).catch(() => undefined);
-              done({ tone: 'error', text: STALE_MESSAGE });
+              done({ tone: 'error', text: conflictText(error, order) });
             }
           }}
         />

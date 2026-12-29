@@ -38,6 +38,11 @@ export const TARGET_LABELS: Record<TargetType, string> = {
   CATEGORY: 'Category',
 };
 
+export const TARGET_PLURALS: Record<TargetType, string> = {
+  PRODUCT: 'Products',
+  CATEGORY: 'Categories',
+};
+
 export type TaxAssignment = {
   id: string;
   targetType: TargetType;

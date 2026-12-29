@@ -8,7 +8,12 @@ export type PageMeta = {
   hasPrevPage: boolean;
 };
 
-export type ApiErrorDetail = { field?: string; code?: string; message: string };
+export type ApiErrorDetail = {
+  field?: string;
+  code?: string;
+  message: string;
+  meta?: Record<string, unknown>;
+};
 
 export type SuccessEnvelope<T, M = unknown> = {
   success: true;

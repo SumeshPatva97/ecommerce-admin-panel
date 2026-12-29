@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ORDER_IDS, ordersApi, renderOrderPages, requireReauthOnce } from '../msw/ordersApi';
-import { callsTo, requests } from '../msw/server';
+import { API, callsTo, http, HttpResponse, requests, server } from '../msw/server';
 import { catalogManager, signedIn } from '../msw/session';
 
 type User = ReturnType<typeof renderOrderPages>['user'];
@@ -221,6 +221,52 @@ describe('order detail', () => {
     expect(await screen.findByText('Order marked packed.')).toBeInTheDocument();
     expect(callsTo('POST', `/admin/orders/${ORDER_IDS.processing}/status`)).toHaveLength(2);
     expect(callsTo('POST', '/admin/auth/reauth')).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      why: 'an item is in no shipment',
+      button: 'Mark shipped',
+      path: 'status',
+      detail: { field: 'status', code: 'ITEMS_NOT_IN_SHIPMENT' },
+      message: 'Some items are not in a shipment yet. Create a shipment for them first.',
+    },
+    {
+      why: 'a parcel has already left',
+      button: 'Cancel order',
+      path: 'cancel',
+      detail: { field: 'status', meta: { currentStatus: 'PACKED', allowedFrom: [] } },
+      message: 'Part of this order has already shipped.',
+    },
+  ])('shows the reason of the API when $why', async ({ button, path, detail, message }) => {
+    signedIn();
+    ordersApi();
+    server.use(
+      http.post(`${API}/admin/orders/:orderId/${path}`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            error: {
+              code: 'INVALID_STATE_TRANSITION',
+              message,
+              details: [{ ...detail, message }],
+            },
+            requestId: 'req-conflict',
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { user } = renderOrderPages(`/orders/${ORDER_IDS.packed}`);
+    await user.click(within(await actions()).getByRole('button', { name: button }));
+    const dialog = await screen.findByRole('dialog');
+    if (path === 'cancel') {
+      await user.selectOptions(within(dialog).getByLabelText(/^reason/i), 'OUT_OF_STOCK');
+      await user.type(within(dialog).getByLabelText(/^comment/i), 'Not possible');
+    }
+    await user.click(within(dialog).getByRole('button', { name: button }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/changed meanwhile/)).not.toBeInTheDocument();
   });
 
   it('reloads the order when someone changed it meanwhile', async () => {
