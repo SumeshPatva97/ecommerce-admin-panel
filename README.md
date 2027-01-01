@@ -474,11 +474,17 @@ Found and fixed in the panel:
   the API's reason (`conflictText` in `src/features/orders/actions.ts`).
 - The tax assignment filter said "Categorys".
 
-Found in the API and not changed (they need the owner's decision; see
-`API_FIX_PROPOSAL_2026-12-25.md`, note of 2026-12-29): a product with only an HSN code can be
-published, and this panel shows its GST rate, but checkout refuses it until a tax assignment
-exists (Finance › GST & tax › Assignments); and staff without `customers.view` get the customer's
-full email and phone on orders.
+Found in the API in this run, and fixed there since (`ecommerce-api`, 2026-12-29):
+
+- A product with only an HSN code could be published but not bought. Checkout now falls back to the
+  default rate of the HSN code (`7e08b62`).
+- Staff without `customers.view` got the customer's full email and phone on orders. Both are now
+  masked for them; the phone in the shipping address stays visible for the courier label
+  (`bca65a8`). For these staff the order search matches only a complete email or phone.
+
+The second fix was checked on 2027-01-01 with this panel, the real API and `ecommerce_dev`: a test
+Admin saw the full contact details, and a test user with the STAFF role saw them masked on the
+order list and the order page. The panel needed no change. Both test accounts are disabled.
 
 ## Not checked yet
 
