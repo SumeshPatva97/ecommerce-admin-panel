@@ -17,6 +17,7 @@ import {
   fieldName,
   fromFormValue,
   groupLabel,
+  isPincodeList,
   isRedacted,
   sectionSchema,
   SETTING_CHOICES,
@@ -231,7 +232,7 @@ function SettingInput({
     return (
       <TextAreaField
         label={label}
-        required
+        required={!isPincodeList(setting.key)}
         rows={6}
         spellCheck={false}
         hint={fullHint}

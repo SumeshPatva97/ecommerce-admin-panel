@@ -140,6 +140,71 @@ describe('settings', () => {
     expect(await within(card).findByText('Enter the store name.')).toBeInTheDocument();
   });
 
+  it('edits the pincode lists as plain text and names a wrong entry', async () => {
+    signedIn();
+    settingsApi();
+    const { user } = renderAt('/settings?section=shipping');
+    const card = await screen.findByRole('region', { name: 'Shipping' });
+    const save = within(card).getByRole('button', { name: 'Save shipping settings' });
+    const none = within(card).getByLabelText(/^no delivery to these pincodes/i);
+    expect(none).toHaveValue('793001\n79');
+    await user.clear(none);
+    await user.type(none, '793001, 56000');
+    await user.click(save);
+    expect(await within(card).findByText(/^Not a pincode: 56000\./)).toBeInTheDocument();
+    expect(callsTo('PATCH', '/admin/settings')).toHaveLength(0);
+
+    await user.type(none, '1{enter}793 793001');
+    const cod = within(card).getByLabelText(/^no cash on delivery to these pincodes/i);
+    await user.type(cod, '110001');
+    await user.click(save);
+    expect(await screen.findByText('2 settings saved.')).toBeInTheDocument();
+    expect(callsTo('PATCH', '/admin/settings')[0]?.body).toEqual({
+      changes: [
+        { key: 'shipping.cod_blocked_pincodes', value: ['110001'], version: 1 },
+        {
+          key: 'shipping.unserviceable_pincodes',
+          value: ['793001', '560001', '793'],
+          version: 1,
+        },
+      ],
+    });
+
+    // A list can be emptied again.
+    const again = await screen.findByRole('region', { name: 'Shipping' });
+    await user.clear(within(again).getByLabelText(/^no cash on delivery to these pincodes/i));
+    await user.click(within(again).getByRole('button', { name: 'Save shipping settings' }));
+    await waitFor(() => expect(callsTo('PATCH', '/admin/settings')).toHaveLength(2));
+    expect(callsTo('PATCH', '/admin/settings')[1]?.body).toEqual({
+      changes: [{ key: 'shipping.cod_blocked_pincodes', value: [], version: 2 }],
+    });
+  });
+
+  it('sets the cash-on-delivery limit and switches online payment off', async () => {
+    signedIn();
+    settingsApi();
+    const { user } = renderAt('/settings?section=checkout');
+    const card = await screen.findByRole('region', { name: 'Checkout' });
+    const save = within(card).getByRole('button', { name: 'Save checkout settings' });
+    const limit = within(card).getByLabelText(/largest order for cash on delivery/i);
+    await user.clear(limit);
+    await user.type(limit, '3000');
+    await user.click(save);
+    expect(
+      await within(card).findByText('Use an amount with 2 decimals, e.g. 5000.00.'),
+    ).toBeInTheDocument();
+    await user.type(limit, '.00');
+    await user.click(within(card).getByLabelText('Online payment'));
+    await user.click(save);
+    expect(await screen.findByText('2 settings saved.')).toBeInTheDocument();
+    expect(callsTo('PATCH', '/admin/settings')[0]?.body).toEqual({
+      changes: [
+        { key: 'checkout.cod_max_order_amount', value: '3000.00', version: 1 },
+        { key: 'checkout.online_payment_enabled', value: false, version: 1 },
+      ],
+    });
+  });
+
   it('puts an API field error on its field', async () => {
     signedIn();
     settingsApi();

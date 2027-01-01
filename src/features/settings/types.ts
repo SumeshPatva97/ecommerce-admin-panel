@@ -72,10 +72,14 @@ const KEY_LABELS: Record<string, string> = {
   'checkout.reservation_ttl_minutes': 'Stock hold at checkout (minutes)',
   'checkout.max_qty_per_line': 'Max quantity per cart line',
   'checkout.cod_enabled': 'Cash on delivery',
+  'checkout.cod_max_order_amount': 'Largest order for cash on delivery (₹)',
+  'checkout.online_payment_enabled': 'Online payment',
   'checkout.guest_checkout_enabled': 'Guest checkout',
   'cart.abandon_after_days': 'Mark cart abandoned after (days)',
   'customer.max_addresses_per_customer': 'Max saved addresses per customer',
   'shipping.free_shipping_threshold': 'Free shipping from (₹)',
+  'shipping.unserviceable_pincodes': 'No delivery to these pincodes',
+  'shipping.cod_blocked_pincodes': 'No cash on delivery to these pincodes',
   'inventory.low_stock_threshold_default': 'Default low-stock level',
   'catalog.page_size_default': 'Products per page',
   'catalog.new_arrival_days': 'New arrival window (days)',
@@ -106,6 +110,19 @@ export const SETTING_CHOICES: Readonly<
   ],
 };
 
+/** Lists of pincodes: typed as plain text (one per line, or with commas), stored as a JSON list. */
+const PINCODE_LISTS: readonly string[] = [
+  'shipping.unserviceable_pincodes',
+  'shipping.cod_blocked_pincodes',
+];
+export const isPincodeList = (key: string): boolean => PINCODE_LISTS.includes(key);
+
+const PINCODE_ENTRY = /^[1-9]\d(\d|\d{4})?$/;
+const PINCODE_LIST_MAX = 2000;
+const pincodesIn = (raw: string): string[] => [
+  ...new Set(raw.split(/[\s,;]+/).filter((entry) => entry !== '')),
+];
+
 // Form ------------------------------------------------------------------------------------------
 
 /** A form field name for a key: react-hook-form reads dots as nesting. */
@@ -120,6 +137,7 @@ export const isRedacted = (setting: Setting): boolean => setting.value === REDAC
 export function toFormValue(setting: Setting): SettingFormValue {
   const { value, valueType } = setting;
   if (valueType === 'BOOLEAN') return value === true;
+  if (isPincodeList(setting.key) && Array.isArray(value)) return value.join('\n');
   if (valueType === 'JSON')
     return value === null || value === undefined ? '' : JSON.stringify(value, null, 2);
   if (value === null || value === undefined) return '';
@@ -128,6 +146,7 @@ export function toFormValue(setting: Setting): SettingFormValue {
 
 /** The typed value for `PATCH /admin/settings`; call only after the schema passed. */
 export function fromFormValue(setting: Setting, raw: SettingFormValue): unknown {
+  if (isPincodeList(setting.key)) return pincodesIn(String(raw));
   switch (setting.valueType) {
     case 'BOOLEAN':
       return raw === true;
@@ -166,6 +185,10 @@ const KNOWN_RULES: Readonly<Record<string, z.ZodType>> = {
   ]),
   'checkout.reservation_ttl_minutes': wholeNumber(5, 120),
   'checkout.max_qty_per_line': wholeNumber(1, 99),
+  'checkout.cod_max_order_amount': z
+    .string()
+    .trim()
+    .regex(MONEY, 'Use an amount with 2 decimals, e.g. 5000.00.'),
   'cart.abandon_after_days': wholeNumber(1, 365),
   'customer.max_addresses_per_customer': wholeNumber(1, 100),
   'shipping.free_shipping_threshold': z
@@ -202,11 +225,29 @@ const BY_TYPE: Readonly<Record<SettingValueType, z.ZodType>> = {
   JSON: z.string().refine(isJsonContainer, { message: 'Enter valid JSON (an object or a list).' }),
 };
 
+const pincodeList = z.string().superRefine((raw, ctx) => {
+  const entries = pincodesIn(raw);
+  const wrong = entries.filter((entry) => !PINCODE_ENTRY.test(entry));
+  if (wrong.length > 0) {
+    const shown = wrong.slice(0, 5).join(', ');
+    ctx.addIssue({
+      code: 'custom',
+      message: `Not a pincode: ${shown}${wrong.length > 5 ? ', …' : ''}. Use 6 digits, or the first 2 or 3 digits for a whole area.`,
+    });
+  } else if (entries.length > PINCODE_LIST_MAX) {
+    ctx.addIssue({ code: 'custom', message: `At most ${PINCODE_LIST_MAX} entries.` });
+  }
+});
+
 /** One schema per section, keyed by `fieldName(key)`; secret (masked) rows are left out. */
 export function sectionSchema(settings: readonly Setting[]) {
   const shape: Record<string, z.ZodType> = {};
   for (const setting of settings) {
     if (isRedacted(setting)) continue;
+    if (isPincodeList(setting.key)) {
+      shape[fieldName(setting.key)] = pincodeList;
+      continue;
+    }
     const typed = BY_TYPE[setting.valueType];
     const known = KNOWN_RULES[setting.key];
     shape[fieldName(setting.key)] = known === undefined ? typed : typed.pipe(known);

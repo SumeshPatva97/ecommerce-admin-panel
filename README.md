@@ -62,7 +62,10 @@ password again when the API says so (`REAUTH_REQUIRED`) and is kept in the audit
   groups as tabs. Each save sends only the changed keys with the version they were read at; if
   someone else saved in between, the API refuses (409) and the screen offers to reload. Secret values are
   shown as "Hidden" and cannot be changed here. Tax settings are not shown here; a link leads to
-  GST & tax.
+  GST & tax. For a start with cash on delivery: **Checkout** has the switches for cash on delivery
+  and online payment and the largest cash-on-delivery order; **Shipping** has the pincodes without
+  delivery and without cash on delivery, typed one per line (6 digits, or the first 2 or 3 digits
+  for a whole area). They appear once the API's seed has been run again.
 - **GST & tax** (menu group **Finance**, `tax.view`; changes need `tax.create`, `tax.update` or
   `tax.delete`), four tabs: **Rates** (`/tax/rates`), **HSN codes** (`/tax/hsn-codes`),
   **Assignments** (`/tax/assignments`, rate by category, product or HSN) and **GST settings**
